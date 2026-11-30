@@ -269,7 +269,8 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   display: flex;
   flex-direction: column;
   gap: var(--_hm-rhythm);
-  padding-bottom: var(--_hm-rhythm); /* до формы тот же интервал */
+  /* Н65 (владелец 30.11.2026): стык «Услуги → форма» чуть просторнее ритма — 72 @380 (< 768); с 768 — --_hm-cta-gap ниже */
+  padding-bottom: calc(var(--space-72) + var(--space-36));
 }
 
 /* Н64: hero — первый экран: ~60 % высоты окна (Figma 35:2469 даёт 598 @380 / 720 @768 с пустотой ≈ 400 px под надписью —
@@ -296,11 +297,13 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
    Кегль — --fs-h3 / --lh-h3 (как надпись hero), поля по сетке --_hm-m-x (16 / 24), вертикальный воздух до соседних
    разделов = --space-280 (380: 240, 768: 168) — следующая ступень токена после --space-200 (владелец 24.11.2026:
    больше воздуха), симметрично сверху и снизу; из него вычтен зазор ритма. Высота не прыгает: слово резервируется в Typing.
+   Владелец 30.11.2026 (< 768): чуть меньше воздуха у перебивки (≈168), стык Услуги → форма 72; с 768 без изменений.
    TODO(question): new Н65 */
 .home .home__typing-d {
   box-sizing: border-box;
   width: 100%;
-  padding: calc(var(--space-280) - var(--_hm-rhythm)) var(--_hm-m-x);
+  /* < 768: воздух ≈168 @380 (--space-200 + --space-72) минус зазор ритма; с 768 — --space-280 (см. ниже) */
+  padding: calc(var(--space-200) + var(--space-72) - var(--_hm-rhythm)) var(--_hm-m-x);
   font-size: var(--fs-h3);
   line-height: var(--lh-h3);
   overflow-wrap: anywhere; /* страховка на 360: слово nowrap не вылезает за поле */
@@ -309,6 +312,10 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 @media (min-width: 768px) {
   .home {
     --_hm-m-x: var(--space-40); /* 24 — Figma I2064:1582 @768 */
+  }
+
+  .home .home__typing-d {
+    padding-block: calc(var(--space-280) - var(--_hm-rhythm)); /* 768 и шире — как было (Н65, 24.11.2026) */
   }
 }
 
