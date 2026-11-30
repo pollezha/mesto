@@ -10,6 +10,8 @@ node_modules
 .env
 .env.*
 !.env.example
+# Н94: секреты функции приёма заявок не попадают в контекст сборки образов сайта.
+cloud/.env.function
 docs
 tests
 playwright-report
