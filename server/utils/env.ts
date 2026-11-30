@@ -13,5 +13,9 @@ export function serverEnv() {
     smtpFamily: env.SMTP_FAMILY === '6' ? 6 : env.SMTP_FAMILY === '4' ? 4 : null,
     mailFrom: env.MAIL_FROM ?? '',
     mailTo: env.MAIL_TO ?? '',
+    // Н94: только для функции Yandex Cloud (cloud/lead-function); на сервере с Nitro не используются
+    leadBucket: env.LEAD_BUCKET ?? '',
+    allowedOrigin: env.ALLOWED_ORIGIN ?? '',
+    consentVersion: env.CONSENT_VERSION ?? '',
   }
 }

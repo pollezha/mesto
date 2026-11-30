@@ -2,9 +2,11 @@ import { lookup } from 'node:dns/promises'
 import nodemailer from 'nodemailer'
 import { serverEnv } from './env'
 
-// Логика /api/lead: «Инфраструктура» → «Обработчик формы /api/lead»; Р18, Р35, Р37, Р42, Р54, Р64.
+// Общая логика приёма заявки: «Инфраструктура» → «Обработчик формы /api/lead»; Р18, Р35, Р37, Р42, Р54, Р64.
+// Н94: один код на два обработчика — Nitro (`server/api/lead.post.ts` через `lead.ts`) и функция
+// Yandex Cloud (`cloud/lead-function/index.ts`). Здесь нет зависимостей от h3 и Nitro.
 // Н70 меняет Р18, Р35 и Р54: каналов больше нет, заявки уходят только на почту.
-// Заявка нигде не сохраняется; в лог не попадают ни поля формы, ни IP, ни тексты ошибок.
+// Здесь ничего не сохраняется; в лог не попадают ни поля формы, ни IP, ни тексты ошибок.
 
 export const LEAD_MAX = { name: 100, contact: 100, message: 2000 } as const
 export const RATE_LIMIT = { max: 10, windowMs: 10 * 60 * 1000 } as const
@@ -235,7 +237,7 @@ async function lookupWithTimeout(host: string, family: number) {
   }
 }
 
-async function sendMail(lead: LeadInput, text: string): Promise<void> {
+export async function sendMail(lead: LeadInput, text: string): Promise<void> {
   const env = serverEnv()
   if (!env.smtpHost || !env.mailFrom || !env.mailTo) throw new Error('not configured')
   const secure = env.smtpSecure === 'true' || env.smtpSecure === '1'
@@ -271,9 +273,12 @@ async function sendMail(lead: LeadInput, text: string): Promise<void> {
   })
 }
 
-// Основной сценарий: лимит → ловушка → проверка → отправка. Порядок: считаются все запросы (Р37).
+// Проверки до отправки: лимит → тип → ловушка → валидация → потолок писем. Порядок: считаются все запросы (Р37).
 // Запрос не в JSON — 415; считается в лимит (до проверки типа), чтобы нельзя было перебирать бесплатно.
-export async function processLead(body: unknown, ip: string, isJson = true): Promise<LeadResult> {
+// `lead` — заявка прошла всё и её можно сохранять/отправлять; `status` — готовый ответ (в том числе 200 для ловушки).
+export type ScreenResult = { status: 200 | 415 | 422 | 429 } | { lead: LeadInput }
+
+export function screenLead(body: unknown, ip: string, isJson = true): ScreenResult {
   // Н74: один раз за жизнь процесса, без IP и данных формы (Р18, Р42)
   if (!internalWarned && isInternalIp(ip)) {
     internalWarned = true
@@ -293,14 +298,5 @@ export async function processLead(body: unknown, ip: string, isJson = true): Pro
 
   // Общий потолок отправки (Н73): сверх него письмо не уходит
   if (!takeSendSlot()) return { status: 429 }
-
-  const text = formatLead(lead)
-  // Заявки только на почту: 200, если письмо ушло; 502, если не ушло или SMTP не настроен — решение владельца от 26.11.2026 (Н70)
-  try {
-    await sendMail(lead, text)
-  } catch {
-    console.error('[lead] smtp failed')
-    return { status: 502 }
-  }
-  return { status: 200 }
+  return { lead }
 }
