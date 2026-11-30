@@ -386,4 +386,48 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     min-height: min-content;
   }
 }
+
+/* Н89 (владелец 30.11.2026): стык «Услуги» → форма как на странице «Услуги». Расстояние от низа последнего блока услуг до
+   верха CTA = нижнее поле .services (--_sv-last) + нижний отступ раздела (--_sv-pad) из services.vue:
+   768 — 20 + 36 = 56 (Figma 2058:1363); 1024 — 64 + 40 = 104 (2109:3926); 1280 — 104 (2109:3870);
+   1440 — 80 + 60 = 140 (2109:3814); 1920 — 120 + 60 = 180 (35:5110). < 768 не трогаем (48 против 40 на 380). */
+@media (min-width: 768px) {
+  .home main {
+    padding-bottom: var(--_hm-cta-gap); /* 768 … 1023: у main нижнее поле ритма (Н61) */
+  }
+}
+
+@media (min-width: 1024px) {
+  .home main {
+    padding-bottom: 0;
+  }
+
+  .home__services {
+    padding-bottom: var(--_hm-cta-gap);
+  }
+}
+
+@media (min-width: 768px) {
+  .home {
+    --_hm-cta-gap: 56px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home {
+    --_hm-cta-gap: 104px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .home {
+    --_hm-cta-gap: 140px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .home {
+    --_hm-cta-gap: 180px;
+  }
+}
 </style>
