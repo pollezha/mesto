@@ -112,7 +112,6 @@ function onKeydown(event: KeyboardEvent) {
 // Н67 — владелец 24.11.2026: при открытом меню страница прокручивается, меню закрывается после прокрутки
 // (отменяет ТЗ «Интерактив»: фон не скроллится). overflow у html меню не трогает.
 const CLOSE_SCROLL_PX = 48 // прокрутка пользователя от позиции открытия, после которой меню закрывается (= --space-48)
-const SNAP_RETURN_MS = 1500 // после прокрутки вверх так долго движение вниз считаем возвратом snap, а не жестом: навбар не прячем (Н48)
 const INTENT_MS = 1500 // сколько после wheel / touch / клавиши прокрутку считаем пользовательской (инерция тача)
 let openY = 0
 watch(
@@ -158,33 +157,31 @@ let accDown = 0
 let accUp = 0
 let frame = 0
 // Н48 — владелец 24.11.2026: навбар не появляется от клика и раскрытия блоков. Клик или смена высоты контента
-// (аккордеон, картинки) запускают подстройку scroll snap / ограничение прокрутки браузером — это сдвиг scrollY вверх
-// без участия пользователя. Пока «окно тишины» открыто, сдвиги не считаются прокруткой; wheel / touch / клавиши
+// (аккордеон, картинки) запускают ограничение прокрутки браузером — это сдвиг scrollY вверх без
+// участия пользователя. Пока «окно тишины» открыто, сдвиги не считаются прокруткой; wheel / touch / клавиши
 // прокрутки закрывают окно сразу (пользователь снова ведёт прокрутку сам).
 const QUIET_MS = 700
 let quietUntil = 0
 let lastIntentAt = 0
-let lastIntentDir = 0 // -1 вверх, 1 вниз, 0 неизвестно (touch)
 let resizeObserver: ResizeObserver | null = null
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'])
 
 function openQuiet() {
   quietUntil = performance.now() + QUIET_MS
 }
-function onUserScrollIntent(dir = 0) {
+function onUserScrollIntent() {
   quietUntil = 0
   lastIntentAt = performance.now()
-  lastIntentDir = dir
 }
-function onWheel(event: WheelEvent) {
-  onUserScrollIntent(Math.sign(event.deltaY))
+function onWheel() {
+  onUserScrollIntent()
 }
 function onTouch() {
   onUserScrollIntent()
 }
 function onScrollKey(event: KeyboardEvent) {
   if (SCROLL_KEYS.has(event.key)) {
-    onUserScrollIntent(['ArrowUp', 'PageUp', 'Home'].includes(event.key) ? -1 : 1)
+    onUserScrollIntent()
   }
 }
 
@@ -222,8 +219,6 @@ function update() {
     // сдвиг не от пользователя: положение запоминаем, состояние навбара не меняем
     accDown = 0
     accUp = 0
-  } else if (delta > 0 && lastIntentDir < 0 && performance.now() - lastIntentAt < SNAP_RETURN_MS) {
-    // пользователь только что крутил вверх, а страница идёт вниз — это snap возвращает раздел на остановку: навбар не прячем
   } else if (delta > 0) {
     accUp = 0
     accDown += delta
@@ -568,7 +563,7 @@ onBeforeUnmount(() => {
   background-color: var(--color-blue-700);
 }
 
-/* Н89 — владелец 30.11.2026: без серой подсветки касания в меню; вместо неё при нажатии — Blue 500 как hover (Р62) */
+/* TODO(question): new Н89 — владелец 30.11.2026: без серой подсветки касания в меню; вместо неё при нажатии — Blue 500 как hover (Р62) */
 .navbar__logo,
 .navbar__burger,
 .navbar__item,
