@@ -107,7 +107,7 @@ export function isInternalIp(ip: string): boolean {
   return (g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80
 }
 
-// Лимит по IP — в памяти процесса: IP живёт только в течение окна, в лог и на диск не попадает.
+// Лимит по IP — в памяти процесса: IP живёт окно + до 1 минуты (Н88), в лог и на диск не попадает.
 // Устаревшие записи из Map удаляются не чаще раза в минуту — Н73.
 const hits = new Map<string, number[]>()
 let lastSweep = 0
@@ -136,7 +136,11 @@ function sweep(now: number) {
 // Итог: IP удаляется не позже чем через окно (10 мин) + SWEEP_INTERVAL_MS (1 мин) после последней заявки.
 function ensureSweepTimer() {
   if (sweepTimer) return
-  sweepTimer = setInterval(() => sweep(Date.now()), SWEEP_INTERVAL_MS)
+  sweepTimer = setInterval(() => {
+    // lastSweep общий с takeRateLimit: полный проход не чаще раза в минуту (Н73)
+    lastSweep = Date.now()
+    sweep(lastSweep)
+  }, SWEEP_INTERVAL_MS)
   sweepTimer.unref()
 }
 

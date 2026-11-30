@@ -214,10 +214,17 @@ describe('POST /api/lead', () => {
         resetRateLimit()
         takeRateLimit('8.8.8.8') // стартует таймер
         expect(rateLimitSize()).toBe(1)
+        vi.advanceTimersByTime(1)
+        takeRateLimit('9.9.9.9') // худшая фаза: сразу после старта таймера, тики на T+60 с·n
+        const last = Date.now()
         vi.advanceTimersByTime(RATE_LIMIT.windowMs - 1000)
-        expect(rateLimitSize()).toBe(1)
-        vi.advanceTimersByTime(RATE_LIMIT.windowMs + 61_000)
+        expect(rateLimitSize()).toBe(2) // 8.8.8.8 удалят тиком T+600 с (last + 599 999 мс)
+        // верхняя граница: окно + 60 с после последнего запроса
+        vi.advanceTimersByTime(last + RATE_LIMIT.windowMs + 60_000 - 2 - Date.now())
+        expect(rateLimitSize()).toBe(1) // тик на T+660 с ещё впереди (last + 659 999 мс)
+        vi.advanceTimersByTime(2)
         expect(rateLimitSize()).toBe(0)
+        expect(Date.now() - last).toBe(RATE_LIMIT.windowMs + 60_000)
         resetRateLimit()
         expect(vi.getTimerCount()).toBe(0)
       } finally {
