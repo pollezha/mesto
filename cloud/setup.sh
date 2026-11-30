@@ -33,10 +33,6 @@ say "Сервисные аккаунты"
 SA_FN_ID="$(ensure_sa "$SA_FUNCTION")"; echo "$SA_FUNCTION: $SA_FN_ID"
 SA_GW_ID="$(ensure_sa "$SA_GATEWAY")";  echo "$SA_GATEWAY: $SA_GW_ID"
 
-# storage.uploader: только загрузка объектов (без чтения и удаления). Выдаётся на каталог: в нём должны жить только ресурсы Mesto.
-yc resource-manager folder add-access-binding "$FOLDER_ID" --role storage.uploader --subject "serviceAccount:$SA_FN_ID" >/dev/null
-echo "Роль storage.uploader на каталог выдана $SA_FUNCTION"
-
 # ---- бакет ----
 say "Бакет $BUCKET"
 if yc storage bucket get --name "$BUCKET" >/dev/null 2>&1; then
@@ -49,6 +45,25 @@ fi
 yc storage bucket update --name "$BUCKET" --lifecycle-rules-from-file "$CLOUD_DIR/lifecycle.json" >/dev/null
 echo "Удаление объектов leads/ через 1095 дней задано."
 
+# Доступ функции только на загрузку (Н94). Роль на каталог не выдаётся: storage.uploader включает и чтение (storage.viewer).
+# По документации Object Storage запрос сначала должен пройти IAM или ACL бакета, и только потом проверяется политика бакета.
+# Поэтому: ACL бакета даёт сервисному аккаунту функции право записи, а политика бакета сужает его до s3:PutObject на leads/*
+# (чтение, список и удаление не подходят ни под одно правило и отклоняются).
+# Заменяет всю ACL бакета: --grants задаёт её целиком (владелец бакета сохраняет доступ).
+yc storage bucket update --name "$BUCKET" \
+  --grants "grant-type=grant-type-account,grantee-id=$SA_FN_ID,permission=permission-write" >/dev/null
+POLICY_TMP="$CLOUD_DIR/bucket-policy.rendered.tmp"
+trap 'rm -f "$POLICY_TMP"' EXIT
+# OWNER_ID (необязательно): id вашего пользователя Yandex Cloud, чтобы читать заявки в консоли. Без него политика закрывает чтение всем.
+node -e '
+  const fs = require("fs");
+  const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/@@SERVICE_ACCOUNT_ID@@/g, process.argv[2]).replace(/@@BUCKET@@/g, process.argv[3]));
+  if (process.argv[4]) p.Statement.push({ Sid: "OwnerRead", Effect: "Allow", Principal: { CanonicalUser: process.argv[4] },
+    Action: ["s3:GetObject", "s3:ListBucket"], Resource: ["arn:aws:s3:::" + process.argv[3], "arn:aws:s3:::" + process.argv[3] + "/*"] });
+  fs.writeFileSync(process.argv[5], JSON.stringify(p));' "$CLOUD_DIR/bucket-policy.json" "$SA_FN_ID" "$BUCKET" "${OWNER_ID:-}" "$POLICY_TMP"
+yc storage bucket update --name "$BUCKET" --policy-from-file "$POLICY_TMP" >/dev/null
+echo "ACL (запись) и политика (только PutObject в leads/*) для $SA_FUNCTION заданы."
+
 # ---- функция ----
 say "Функция $FUNCTION_NAME"
 yc serverless function get --name "$FUNCTION_NAME" >/dev/null 2>&1 || yc serverless function create --name "$FUNCTION_NAME" >/dev/null
@@ -59,14 +74,15 @@ yc serverless function add-access-binding --name "$FUNCTION_NAME" --role functio
 echo "Роль functions.functionInvoker выдана $SA_GATEWAY"
 
 # ---- шлюз ----
+# Журнал шлюза отключён (--no-logging): в нём может быть IP посетителя, а документы обещают, что IP нигде не сохраняется.
 say "API-шлюз $GATEWAY_NAME"
 SPEC_TMP="$CLOUD_DIR/api-gateway.rendered.tmp"
-trap 'rm -f "$SPEC_TMP"' EXIT
+trap 'rm -f "$SPEC_TMP" "$POLICY_TMP"' EXIT
 sed -e "s/@@FUNCTION_ID@@/$FUNCTION_ID/" -e "s/@@SERVICE_ACCOUNT_ID@@/$SA_GW_ID/" "$CLOUD_DIR/api-gateway.yaml" > "$SPEC_TMP"
 if yc serverless api-gateway get --name "$GATEWAY_NAME" >/dev/null 2>&1; then
-  yc serverless api-gateway update --name "$GATEWAY_NAME" --spec "$SPEC_TMP" >/dev/null
+  yc serverless api-gateway update --name "$GATEWAY_NAME" --spec "$SPEC_TMP" --no-logging >/dev/null
 else
-  yc serverless api-gateway create --name "$GATEWAY_NAME" --spec "$SPEC_TMP" >/dev/null
+  yc serverless api-gateway create --name "$GATEWAY_NAME" --spec "$SPEC_TMP" --no-logging >/dev/null
 fi
 GW_JSON="$(yc serverless api-gateway get --name "$GATEWAY_NAME" --format json)"
 GW_DOMAIN="$(printf '%s' "$GW_JSON" | json_get domain)"

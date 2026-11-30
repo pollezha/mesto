@@ -74,7 +74,7 @@ deploy_function_version() {
     --runtime nodejs22 \
     --entrypoint index.handler \
     --memory 128MB \
-    --execution-timeout 10s \
+    --execution-timeout 30s \
     --service-account-id "$sa_id" \
     --source-path "$pkg" \
     "${ENV_ARGS[@]}" >/dev/null

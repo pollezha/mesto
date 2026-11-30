@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "FunctionPutLeadsOnly",
+      "Effect": "Allow",
+      "Principal": { "CanonicalUser": "@@SERVICE_ACCOUNT_ID@@" },
+      "Action": ["s3:PutObject"],
+      "Resource": ["arn:aws:s3:::@@BUCKET@@/leads/*"]
+    }
+  ]
+}
