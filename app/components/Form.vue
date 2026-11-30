@@ -200,7 +200,6 @@ function onSubmit() {
 @media (min-width: 768px) {
   .form--small,
   .form--auto {
-    --_form-success-circle: 64px; /* Н91 */
     --_form-pad-y: var(--space-48); /* 29, Figma I2074:5853 @768 */
     --_form-pad-x: var(--space-48);
     --_form-gap: var(--space-32); /* 19, Figma I2074:5853 @768 */
@@ -307,7 +306,14 @@ function onSubmit() {
 .form--auto {
   --_form-error-fs: 12px; /* Caption 2 Mobile, как подпись чекбокса Small (Р72, В26, В27) */
   --_form-error-lh: 16px;
-  --_form-success-circle: 48px; /* Н91, владелец 30.11.2026 */
+  --_form-success-circle: 48px; /* TODO(question): new Н91 — владелец 30.11.2026: круг 48 на < 768; Small — компактная форма, на сайте её нет, круг 48 на всех ширинах */
+}
+
+/* auto: круг 64 с 768 (после базы 48 выше — каскад) */
+@media (min-width: 768px) {
+  .form--auto {
+    --_form-success-circle: 64px; /* Н91 */
+  }
 }
 
 /* size=auto на ≥ 1024 — значения Default (источники — у .form--default) */
@@ -319,7 +325,6 @@ function onSubmit() {
     --_form-radius: var(--radius-40);
     --_form-error-fs: var(--fs-caption-2);
     --_form-error-lh: var(--lh-caption-2);
-    --_form-success-circle: 64px; /* Н91 */
   }
 }
 </style>
