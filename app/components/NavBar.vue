@@ -635,6 +635,7 @@ onBeforeUnmount(() => {
 .navbar__item:active,
 .navbar__item--pressed {
   color: var(--color-blue-500);
+  transition: none; /* Н89: Blue 500 сразу при касании */
 }
 
 /* ---------- 768: капсула 736×64 (Figma 2064:1584 @768) ---------- */
