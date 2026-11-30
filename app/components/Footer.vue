@@ -138,8 +138,9 @@ const documents = computed(() =>
 
   width: 100%;
   overflow: hidden;
-  /* Н57 — владелец 24.11.2026: под футером нет серого фона; нижнее поле учитывает вырез/панель iOS */
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* Н57 — владелец 24.11.2026: под футером нет серого фона.
+     Н90 — владелец 30.11.2026: вордмарк целиком, упирается в низ; viewport-fit не cover → safe-area-inset-bottom = 0,
+     поле не нужно */
   background-color: var(--color-white); /* Achromatic/White */
   border-start-start-radius: var(--radius-64); /* 40 @380 … 64 @1920 */
   border-start-end-radius: var(--radius-64);
@@ -249,7 +250,8 @@ const documents = computed(() =>
   position: relative;
   overflow: hidden;
   margin-inline: var(--_footer-px);
-  margin-bottom: var(--_footer-py);
+  /* Н90 — владелец 30.11.2026: вордмарк целиком, упирается в низ: нижнего поля нет */
+  margin-bottom: 0;
 }
 
 .footer__mark::before {
