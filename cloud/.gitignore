@@ -1,3 +1,4 @@
 # Н94: секреты функции и временные файлы скриптов.
 .env.function
 *.tmp
+!.env.function.example
