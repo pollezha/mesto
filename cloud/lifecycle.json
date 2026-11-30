@@ -1,0 +1,10 @@
+{
+  "lifecycleRules": [
+    {
+      "id": "expire-leads-3y",
+      "enabled": true,
+      "filter": { "prefix": "leads/" },
+      "expiration": { "days": "1095" }
+    }
+  ]
+}

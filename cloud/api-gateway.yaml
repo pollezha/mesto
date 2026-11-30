@@ -1,0 +1,32 @@
+# Н94: приём заявок в Yandex Cloud. API Gateway api.mesto.studio, единственный путь — POST /lead → Cloud Function.
+# Подстановки @@FUNCTION_ID@@ и @@SERVICE_ACCOUNT_ID@@ делает cloud/setup.sh (sed во временный файл).
+# CORS: расширение x-yc-apigateway-cors (https://yandex.cloud/ru/docs/api-gateway/concepts/extensions/cors).
+# Только origin сайта, только POST, заголовок Content-Type, без credentials. Preflight (OPTIONS) шлюз обрабатывает сам.
+# Лимит частоты на стороне шлюза упразднён: лимит по IP (Р37) работает только в памяти функции.
+openapi: "3.0.0"
+info:
+  title: Mesto lead API
+  version: "1.0.0"
+paths:
+  /lead:
+    x-yc-apigateway-cors:
+      origin: "https://mesto.studio"
+      methods: [POST]
+      allowedHeaders: [Content-Type]
+      maxAge: 86400
+    post:
+      operationId: submitLead
+      summary: Заявка с формы сайта
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Ответ функции
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "@@FUNCTION_ID@@"
+        service_account_id: "@@SERVICE_ACCOUNT_ID@@"
