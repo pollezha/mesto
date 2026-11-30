@@ -62,11 +62,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
         <!-- Н64: на < 1024 кейсы — столбик по Figma 35:2474 @380 / 2064:1543 @768 (карусель Н56 снята) -->
         <div class="home__cases">
           <ul class="home__list">
-            <li
-              v-for="n in [1, 2, 3, 4] as const"
-              :key="n"
-              class="home__case-item"
-                          >
+            <li v-for="n in [1, 2, 3, 4] as const" :key="n" class="home__case-item">
               <!-- Н60: на ≥ 1024 подпись и кейс 1 — один экран (обёртка), на < 1024 обёртка не участвует в раскладке;
                    подпись для десктопа — второй экземпляр (скрыт на < 1024), верхний — для мобильной раскладки -->
               <div class="home__first">
@@ -76,11 +72,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
                   :num="$t('home.projects.num')"
                   >{{ $t('home.projects.title') }}</CaptionHeading
                 >
-                <CaseCard
-                  :n="n"
-                  class="home__case"
-                  :class="`home__case--${n}`"
-                />
+                <CaseCard :n="n" class="home__case" :class="`home__case--${n}`" />
               </div>
             </li>
           </ul>
@@ -153,9 +145,12 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   margin-inline: auto;
 }
 
-/* Н47: кейс 1 по высоте окна — резерв под подпись «Проекты» над ним (поле раздела + подпись + зазор), см. --cc-avail-h-1 в CaseCard */
+/* Н47, Н93: кейс 1 по высоте окна — резерв сверху над ним: scroll-margin раздела (навбар, Н17; после перехода к «Проектам»
+   раздел стоит ниже края окна на эту величину) + поле раздела + подпись + зазор; см. --cc-avail-h-1 в CaseCard */
 .home__projects {
-  --cc-top-reserve: calc(var(--_hm-pad-top) + var(--_hm-cap-h) + var(--_hm-gap));
+  --cc-top-reserve: calc(
+    var(--_hm-scroll-margin) + var(--_hm-pad-top) + var(--_hm-cap-h) + var(--_hm-gap)
+  );
 }
 
 .home__services-list {
@@ -390,7 +385,8 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 /* Н93 (владелец 30.11.2026): стык «Услуги» → форма как на странице «Услуги». Расстояние от низа последнего блока услуг до
    верха CTA = нижнее поле .services (--_sv-last) + нижний отступ раздела (--_sv-pad) из services.vue:
    768 — 20 + 36 = 56 (Figma 2058:1363); 1024 — 64 + 40 = 104 (2109:3926); 1280 — 104 (2109:3870);
-   1440 — 80 + 60 = 140 (2109:3814); 1920 — 120 + 60 = 180 (35:5110). < 768 не трогаем (48 против 40 на 380). */
+   1440 — 80 + 60 = 140 (2109:3814); 1920 — 120 + 60 = 180 (35:5110). < 768 не трогаем (48 против 40 на 380).
+   Вместо Figma главной (36 / 39 / 45 / 48 / 60). */
 @media (min-width: 768px) {
   .home main {
     padding-bottom: var(--_hm-cta-gap); /* 768 … 1023: у main нижнее поле ритма (Н61) */
@@ -409,25 +405,25 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 
 @media (min-width: 768px) {
   .home {
-    --_hm-cta-gap: 56px;
+    --_hm-cta-gap: 56px; /* Figma 2058:1363 @768 (/services: 20 + 36) */
   }
 }
 
 @media (min-width: 1024px) {
   .home {
-    --_hm-cta-gap: 104px;
+    --_hm-cta-gap: 104px; /* Figma 2109:3926 @1024, 2109:3870 @1280 (/services: 64 + 40) */
   }
 }
 
 @media (min-width: 1440px) {
   .home {
-    --_hm-cta-gap: 140px;
+    --_hm-cta-gap: 140px; /* Figma 2109:3814 @1440 (/services: 80 + 60) */
   }
 }
 
 @media (min-width: 1920px) {
   .home {
-    --_hm-cta-gap: 180px;
+    --_hm-cta-gap: 180px; /* Figma 35:5110 @1920 (/services: 120 + 60) */
   }
 }
 </style>
