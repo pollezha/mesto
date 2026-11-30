@@ -80,7 +80,9 @@ const { locale } = useI18n()
   --_cta-gap: 24px; /* Figma I2074:2565 @380 */
   --_cta-radius: var(--radius-64); /* 40 — Figma I2074:2565 @380 */
   --_cta-mail-pad-y: 16px; /* Figma I2074:2565;23:3894 @380 */
-  /* Н92 — владелец 30.11.2026: на < 768 строка почты спокойнее, кеглем текста формы, тонкая линия; с 768 — по Figma */
+  /* TODO(question): new Н92 — владелец 30.11.2026: на < 768 подпись и строка почты спокойнее, кеглем текста формы, тонкая линия; с 768 — по Figma */
+  --_cta-or-fs: var(--fs-txt-3);
+  --_cta-or-lh: var(--lh-txt-3);
   --_cta-mail-fs: var(--fs-txt-3);
   --_cta-mail-lh: var(--lh-txt-3);
   --_cta-mail-weight: var(--fw-regular);
@@ -158,9 +160,9 @@ const { locale } = useI18n()
 .contacts-cta__or {
   margin: 0;
   color: var(--color-extra-white-a60); /* Alpha/ExtraWhite 60 */
-  font-size: var(--_cta-mail-fs);
-  line-height: var(--_cta-mail-lh);
-  font-weight: var(--fw-regular); /* Text 1 */
+  font-size: var(--_cta-or-fs);
+  line-height: var(--_cta-or-lh);
+  font-weight: var(--fw-regular); /* Text 1 с 768 */
 }
 
 /* Ссылка = вся mail-box: текст, иконка и линия под ними (Р62: при hover — прозрачность 60%) */
@@ -204,6 +206,8 @@ const { locale } = useI18n()
 /* ---------- 768: Mobile, паддинги и gap по Figma I2064:1582 @768 ---------- */
 @media (min-width: 768px) {
   .contacts-cta {
+    --_cta-or-fs: var(--fs-txt-1); /* Text 1, Figma 8:621 */
+    --_cta-or-lh: var(--lh-txt-1);
     --_cta-mail-fs: var(--fs-h3); /* Heading 3, Figma 8:621 */
     --_cta-mail-lh: var(--lh-h3);
     --_cta-mail-weight: var(--fw-medium);
