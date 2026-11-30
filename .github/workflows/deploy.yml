@@ -6,7 +6,7 @@
 # Нужно от владельца (Settings → Secrets and variables → Actions):
 #   secrets: SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS (вывод ssh-keyscan для VPS), SSH_PORT (необязательно);
 #   variables: DEPLOY_ENABLED=true (включает job deploy), DEPLOY_PATH (папка с docker-compose.yml на VPS),
-#              NUXT_PUBLIC_ANALYTICS_ENABLED, NUXT_PUBLIC_GA_ID, NUXT_PUBLIC_YM_ID, NUXT_PUBLIC_SITE_URL (не секреты:
+#              NUXT_PUBLIC_ANALYTICS_ENABLED, NUXT_PUBLIC_GA_ID, NUXT_PUBLIC_YM_ID, NUXT_PUBLIC_SITE_URL, NUXT_PUBLIC_LEAD_URL (Н94: https://api.mesto.studio/lead; пусто — заявки на /api/lead; не секреты:
 #              попадают в пререндеренный HTML при сборке образа nginx; пусто — значения по умолчанию).
 # Почта (Н71): job deploy при каждом выкате сам записывает файл окружения приложения на VPS (DEPLOY_PATH, права 600)
 #   из секретов репозитория: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, MAIL_TO (обязательны),
@@ -86,6 +86,7 @@ jobs:
             NUXT_PUBLIC_ANALYTICS_ENABLED=${{ vars.NUXT_PUBLIC_ANALYTICS_ENABLED || 'false' }}
             NUXT_PUBLIC_GA_ID=${{ vars.NUXT_PUBLIC_GA_ID }}
             NUXT_PUBLIC_YM_ID=${{ vars.NUXT_PUBLIC_YM_ID }}
+            NUXT_PUBLIC_LEAD_URL=${{ vars.NUXT_PUBLIC_LEAD_URL }}
           cache-from: type=gha,scope=nginx
           cache-to: type=gha,scope=nginx,mode=max
 

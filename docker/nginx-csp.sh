@@ -21,6 +21,17 @@ done
 GA_CONNECT="https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com"
 YM_CONNECT="https://mc.yandex.ru https://mc.yandex.com"
 
-CSP="default-src 'self'; script-src 'self' 'sha256-$HASH' https://www.googletagmanager.com https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://mc.yandex.ru https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' $GA_CONNECT $YM_CONNECT; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# Н94: заявки принимает Yandex Cloud (API Gateway api.mesto.studio). Если NUXT_PUBLIC_LEAD_URL задан при сборке образа,
+# его origin добавляется в connect-src, а /api/lead на этом nginx отключается (404, см. nginx.conf). Не задан — как раньше.
+LEAD_CONNECT=""
+: > /etc/nginx/lead-disabled.conf
+if [ -n "${NUXT_PUBLIC_LEAD_URL:-}" ]; then
+  LEAD_ORIGIN=$(printf %s "$NUXT_PUBLIC_LEAD_URL" | sed -nE 's#^(https://[A-Za-z0-9.-]+(:[0-9]+)?)([/?].*)?$#\1#p')
+  [ -n "$LEAD_ORIGIN" ] || { echo "csp: NUXT_PUBLIC_LEAD_URL должен быть https-адресом, получено: $NUXT_PUBLIC_LEAD_URL" >&2; exit 1; }
+  LEAD_CONNECT=" $LEAD_ORIGIN"
+  echo "return 404;" > /etc/nginx/lead-disabled.conf
+fi
+
+CSP="default-src 'self'; script-src 'self' 'sha256-$HASH' https://www.googletagmanager.com https://mc.yandex.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://mc.yandex.ru https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' $GA_CONNECT $YM_CONNECT$LEAD_CONNECT; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 printf 'add_header Content-Security-Policy "%s" always;\n' "$CSP" > /etc/nginx/csp.conf
-echo "csp: sha256-$HASH"
+echo "csp: sha256-$HASH, lead origin:${LEAD_CONNECT:- нет (заявки на /api/lead)}"

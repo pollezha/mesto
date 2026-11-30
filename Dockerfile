@@ -14,10 +14,13 @@ ARG NUXT_PUBLIC_SITE_URL=https://mesto.studio
 ARG NUXT_PUBLIC_ANALYTICS_ENABLED=false
 ARG NUXT_PUBLIC_GA_ID=
 ARG NUXT_PUBLIC_YM_ID=
+# Н94: адрес приёма заявок в Yandex Cloud (https://api.mesto.studio/lead). Пусто — заявки идут на /api/lead (как раньше).
+ARG NUXT_PUBLIC_LEAD_URL=
 ENV NUXT_PUBLIC_SITE_URL=$NUXT_PUBLIC_SITE_URL \
     NUXT_PUBLIC_ANALYTICS_ENABLED=$NUXT_PUBLIC_ANALYTICS_ENABLED \
     NUXT_PUBLIC_GA_ID=$NUXT_PUBLIC_GA_ID \
-    NUXT_PUBLIC_YM_ID=$NUXT_PUBLIC_YM_ID
+    NUXT_PUBLIC_YM_ID=$NUXT_PUBLIC_YM_ID \
+    NUXT_PUBLIC_LEAD_URL=$NUXT_PUBLIC_LEAD_URL
 RUN npm run build
 
 # ---- app: node .output/server/index.mjs, непривилегированный пользователь, порт 3000 только внутри сети ----
@@ -38,8 +41,10 @@ COPY docker/ssl-params.conf docker/security-headers.conf /etc/nginx/
 COPY docker/nginx-entrypoint.sh /docker-entrypoint.sh
 COPY docker/nginx-csp.sh /nginx-csp.sh
 COPY --from=build /app/.output/public /usr/share/nginx/html
+# Н94: если задан, CSP получает origin шлюза в connect-src, а /api/lead на этом nginx отвечает 404.
+ARG NUXT_PUBLIC_LEAD_URL=
 # CSP с хешем встроенного скрипта Nuxt (общий для всех страниц), падает, если страницы разошлись.
-RUN chmod +x /docker-entrypoint.sh /nginx-csp.sh && /nginx-csp.sh
+RUN chmod +x /docker-entrypoint.sh /nginx-csp.sh && NUXT_PUBLIC_LEAD_URL="$NUXT_PUBLIC_LEAD_URL" /nginx-csp.sh
 EXPOSE 80 443
 ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]
