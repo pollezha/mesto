@@ -71,14 +71,17 @@ afterEach(() => {
 })
 
 describe('cloud/lead-function: origin', () => {
-  it('чужой Origin — 403, ничего не уходит и лимит не расходуется', async () => {
-    for (let i = 0; i < RATE_LIMIT.max + 2; i++) {
+  it('чужой Origin — 403 и расходует лимит (Н94): после 10 запросов — 429, в том числе для своего Origin', async () => {
+    for (let i = 0; i < RATE_LIMIT.max; i++) {
       const r = await handler(ev({ headers: { Origin: 'https://evil.test' } }), ctx)
       expect(r.statusCode).toBe(403)
     }
+    expect((await handler(ev({ headers: { Origin: 'https://evil.test' } }), ctx)).statusCode).toBe(
+      429,
+    )
+    expect((await handler(ev(), ctx)).statusCode).toBe(429)
     expect(fetchMock).not.toHaveBeenCalled()
     expect(sendMail).not.toHaveBeenCalled()
-    expect((await handler(ev(), ctx)).statusCode).toBe(200)
   })
 
   it('нет Origin — 403; заголовок читается без учёта регистра', async () => {
@@ -88,7 +91,7 @@ describe('cloud/lead-function: origin', () => {
     expect((await handler(ev({ headers: lower }), ctx)).statusCode).toBe(200)
   })
 
-  it('localhost принимается только при ALLOWED_ORIGIN', async () => {
+  it('ALLOWED_ORIGIN расширяет список разрешённых Origin', async () => {
     const local = {
       headers: { Origin: 'http://localhost:3000', 'Content-Type': 'application/json' },
     }

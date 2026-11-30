@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { serverEnv } from '../../server/utils/env'
-import { formatLead, screenLead, sendMail, type LeadInput } from '../../server/utils/lead-core'
+import {
+  countRequest,
+  formatLead,
+  screenLead,
+  sendMail,
+  type LeadInput,
+} from '../../server/utils/lead-core'
 
 // Приём заявки в Yandex Cloud — решение владельца от 01.12.2026 (Н94).
 // Схема: браузер → API Gateway https://api.mesto.studio/lead (CORS делает шлюз) → эта функция (Node.js 22)
@@ -49,7 +55,6 @@ function header(event: CloudEvent, name: string): string {
 }
 
 // ALLOWED_ORIGIN — список через запятую; пусто = только https://mesto.studio.
-// Для разработки: ALLOWED_ORIGIN=https://mesto.studio,http://localhost:3000 (в проде localhost не задавать).
 function allowedOrigins(): string[] {
   const list = serverEnv()
     .allowedOrigin.split(',')
@@ -119,16 +124,19 @@ export const handler = async (
   event: CloudEvent,
   context: CloudContext = {},
 ): Promise<CloudResponse> => {
-  // Origin проверяется до лимита: чужие запросы счётчик не расходуют. Не из списка — 403.
+  // Н94: лимит Р37 по IP — только в памяти экземпляра функции, best-effort: несколько экземпляров и холодные
+  // старты счётчик обнуляют; в API Gateway ограничение частоты упразднено. Потолок писем Н73 (60 в час)
+  // в функции тоже считается на экземпляр, а не на всю функцию.
+  // Считаются все POST, в том числе с чужим Origin («Инфраструктура» → «Обработчик формы» п. 3): 429 раньше 403.
+  // TODO(question): new Н94 — лимит и потолок писем не точные; при необходимости перенести в общее хранилище.
+  const ip = event.requestContext?.identity?.sourceIp ?? 'unknown'
+  if (!countRequest(ip)) return respond(429)
+  // Origin не из списка — 403
   if (!allowedOrigins().includes(header(event, 'origin'))) return respond(403)
 
-  // Н94: лимит Р37 по IP — только в памяти экземпляра функции, best-effort: несколько экземпляров и холодные
-  // старты счётчик обнуляют; в API Gateway ограничение частоты упразднено. Общий потолок писем (Н73) — там же.
-  // TODO(question): Н94 — лимит не точный; при необходимости перенести в общее хранилище.
-  const ip = event.requestContext?.identity?.sourceIp ?? 'unknown'
   const isJson =
     header(event, 'content-type').split(';')[0]!.trim().toLowerCase() === 'application/json'
-  const screened = screenLead(isJson ? parseBody(event) : undefined, ip, isJson)
+  const screened = screenLead(isJson ? parseBody(event) : undefined, ip, isJson, true)
   if ('status' in screened) return respond(screened.status)
   const { lead } = screened
 
@@ -146,7 +154,8 @@ export const handler = async (
     return respond(502)
   }
 
-  // 2) письмо. 200 — только когда оно ушло (Н70); при сбое объект в бакете остаётся
+  // 2) письмо. 200 — только когда оно ушло (Н70); при сбое объект в бакете остаётся,
+  // повторная отправка создаёт дубль объекта — допустимо, Н94
   try {
     await sendMail(lead, formatLead(lead))
   } catch {

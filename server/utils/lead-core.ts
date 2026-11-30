@@ -109,7 +109,9 @@ export function isInternalIp(ip: string): boolean {
   return (g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80
 }
 
-// Лимит по IP — в памяти процесса: IP живёт окно + до 1 минуты (Н88), в лог и на диск не попадает.
+// Лимит по IP — в памяти процесса: на сервере IP живёт окно + до 1 минуты (Н88), в лог и на диск не попадает.
+// В функции Yandex Cloud (Н94) экземпляр замораживается между вызовами и таймер не срабатывает: IP живёт до окна,
+// которое проверяется при следующем вызове, или до уничтожения экземпляра; в хранилище и логи он не попадает.
 // Устаревшие записи из Map удаляются не чаще раза в минуту — Н73.
 const hits = new Map<string, number[]>()
 let lastSweep = 0
@@ -135,7 +137,8 @@ function sweep(now: number) {
 
 // Н88: IP не должен жить в памяти дольше окна лимита, даже если новых заявок нет —
 // поэтому чистим по таймеру (один раз на процесс, unref — таймер не держит процесс).
-// Итог: IP удаляется не позже чем через окно (10 мин) + SWEEP_INTERVAL_MS (1 мин) после последней заявки.
+// Итог на сервере: IP удаляется не позже чем через окно (10 мин) + SWEEP_INTERVAL_MS (1 мин) после последней заявки.
+// В функции (Н94) этот срок не гарантируется: замороженный экземпляр таймер не запускает — см. комментарий выше.
 function ensureSweepTimer() {
   if (sweepTimer) return
   sweepTimer = setInterval(() => {
@@ -278,13 +281,24 @@ export async function sendMail(lead: LeadInput, text: string): Promise<void> {
 // `lead` — заявка прошла всё и её можно сохранять/отправлять; `status` — готовый ответ (в том числе 200 для ловушки).
 export type ScreenResult = { status: 200 | 415 | 422 | 429 } | { lead: LeadInput }
 
-export function screenLead(body: unknown, ip: string, isJson = true): ScreenResult {
+// Подсчёт запроса в лимите Р37 (с предупреждением Н74). false — лимит исчерпан.
+// Функция Yandex Cloud вызывает его до проверки Origin, чтобы считались все POST (Н94), и передаёт counted = true.
+export function countRequest(ip: string): boolean {
   // Н74: один раз за жизнь процесса, без IP и данных формы (Р18, Р42)
   if (!internalWarned && isInternalIp(ip)) {
     internalWarned = true
     console.warn('[lead] client ip is internal — check proxy / X-Real-IP (Н74)')
   }
-  if (!takeRateLimit(ip)) return { status: 429 }
+  return takeRateLimit(ip)
+}
+
+export function screenLead(
+  body: unknown,
+  ip: string,
+  isJson = true,
+  counted = false,
+): ScreenResult {
+  if (!counted && !countRequest(ip)) return { status: 429 }
   if (!isJson) return { status: 415 }
 
   const trap =
