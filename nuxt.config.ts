@@ -42,6 +42,9 @@ export default defineNuxtConfig({
       analyticsEnabled: false,
       gaId: '',
       ymId: '',
+      // Н94: адрес приёма заявок. По умолчанию — свой /api/lead; после переключения — https://api.mesto.studio/lead.
+      // Страницы пререндерятся: значение берётся при сборке (NUXT_PUBLIC_LEAD_URL в окружении сборки образа).
+      leadUrl: '/api/lead',
     },
   },
 

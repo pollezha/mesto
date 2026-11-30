@@ -11,6 +11,8 @@ export const LEAD_LIMITS = { name: 100, contact: 100, message: 2000 } as const
 export function useLeadForm() {
   const { locale } = useI18n()
   const route = useRoute()
+  // Н94: адрес приёма заявок из публичного конфига (по умолчанию /api/lead)
+  const leadUrl = useRuntimeConfig().public.leadUrl || '/api/lead'
 
   const values = reactive({
     name: '',
@@ -51,7 +53,7 @@ export function useLeadForm() {
       website: values.website,
     }
     try {
-      await $fetch('/api/lead', { method: 'POST', body: payload })
+      await $fetch(leadUrl, { method: 'POST', body: payload })
     } catch {
       status.value = 'error'
       return
