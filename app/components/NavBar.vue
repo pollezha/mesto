@@ -568,6 +568,18 @@ onBeforeUnmount(() => {
   background-color: var(--color-blue-700);
 }
 
+/* Н89 — владелец 30.11.2026: без серой подсветки касания в меню; вместо неё при нажатии — Blue 500 как hover (Р62) */
+.navbar__logo,
+.navbar__burger,
+.navbar__item,
+.navbar__cta {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.navbar__item:active {
+  color: var(--color-blue-500);
+}
+
 /* ---------- 768: капсула 736×64 (Figma 2064:1584 @768) ---------- */
 @media (min-width: 768px) {
   .navbar {

@@ -158,19 +158,17 @@ const documents = computed(() =>
 }
 
 .footer__layout {
-  /* Н57 — владелец 24.11.2026: на телефоне контакты и документы в два столбца (как на 768, Figma 2064:1583),
-     по верху; длинные названия документов переносятся в своей колонке.
-     Владелец 24.11.2026: колонки раздвинуты (зазор 12 → 24 @380, --space-36) */
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: var(--space-36);
+  /* Н57 — владелец 30.11.2026: на телефоне две равные колонки (половины контентной области), шире зазор.
+     Зазор --space-72 (48 @380; --space-48/60 на 380 = 10): сетка 1fr 1fr, вторая колонка — ровно с середины */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  column-gap: var(--space-72); /* TODO(question): new Н90 — на 360 RU «Согласие на обработку…» в 4 строки */
   padding: var(--_footer-py) var(--_footer-px) 0; /* < 768: низ — зазор inner (Н57) */
 }
 
 /* Колонка «Контакты»: заголовок + один список (RU и EN, Н68) */
 .footer__contacts {
-  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -178,7 +176,6 @@ const documents = computed(() =>
 }
 
 .footer__docs {
-  flex: 1 1 0;
   min-width: 0;
   overflow-wrap: break-word;
   display: flex;
@@ -301,6 +298,7 @@ const documents = computed(() =>
   }
 
   .footer__layout {
+    display: flex;
     padding-bottom: var(--_footer-py);
     gap: 0;
   }
