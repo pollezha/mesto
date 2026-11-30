@@ -3,14 +3,14 @@
 # CORS: расширение x-yc-apigateway-cors (https://yandex.cloud/ru/docs/api-gateway/concepts/extensions/cors).
 # Только origin сайта, только POST, заголовок Content-Type, без credentials. Preflight (OPTIONS) шлюз обрабатывает сам.
 # Лимит частоты на стороне шлюза упразднён: лимит по IP (Р37) работает только в памяти функции.
-openapi: "3.0.0"
+openapi: '3.0.0'
 info:
   title: Mesto lead API
-  version: "1.0.0"
+  version: '1.0.0'
 paths:
   /lead:
     x-yc-apigateway-cors:
-      origin: "https://mesto.studio"
+      origin: 'https://mesto.studio'
       methods: [POST]
       allowedHeaders: [Content-Type]
       maxAge: 86400
@@ -24,9 +24,9 @@ paths:
             schema:
               type: object
       responses:
-        "200":
+        '200':
           description: Ответ функции
       x-yc-apigateway-integration:
         type: cloud_functions
-        function_id: "@@FUNCTION_ID@@"
-        service_account_id: "@@SERVICE_ACCOUNT_ID@@"
+        function_id: '@@FUNCTION_ID@@'
+        service_account_id: '@@SERVICE_ACCOUNT_ID@@'

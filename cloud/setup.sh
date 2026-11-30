@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Н94: однократная настройка Yandex Cloud для приёма заявок. Идемпотентен: можно запускать повторно.
 # Требует: yc (после yc init), node 22 + npm, заполненный cloud/.env.function. Ресурсы создаются в текущем каталоге (folder) yc.
-# Порядок: сервисные аккаунты → ключ → бакет + срок хранения → функция → шлюз → сертификат → привязка домена.
+# Порядок: сервисные аккаунты → бакет + срок хранения → функция → шлюз → сертификат → привязка домена.
 # Если сертификат ещё не выпущен (нужна DNS-запись у регистратора), скрипт печатает её и завершается:
 # добавьте запись, подождите и запустите скрипт ещё раз.
 set -euo pipefail
@@ -36,21 +36,6 @@ SA_GW_ID="$(ensure_sa "$SA_GATEWAY")";  echo "$SA_GATEWAY: $SA_GW_ID"
 # storage.uploader: только загрузка объектов (без чтения и удаления). Выдаётся на каталог: в нём должны жить только ресурсы Mesto.
 yc resource-manager folder add-access-binding "$FOLDER_ID" --role storage.uploader --subject "serviceAccount:$SA_FN_ID" >/dev/null
 echo "Роль storage.uploader на каталог выдана $SA_FUNCTION"
-
-# ---- ключ доступа к Object Storage для функции ----
-if [ -z "$(env_file_get S3_ACCESS_KEY_ID)" ] || [ -z "$(env_file_get S3_SECRET_ACCESS_KEY)" ]; then
-  say "Статический ключ доступа к Object Storage"
-  KEY_JSON="$(yc iam access-key create --service-account-name "$SA_FUNCTION" --format json)"
-  KEY_ID="$(printf '%s' "$KEY_JSON" | json_get access_key.key_id)"
-  KEY_SECRET="$(printf '%s' "$KEY_JSON" | json_get secret)"
-  [ -n "$KEY_ID" ] && [ -n "$KEY_SECRET" ] || die "не удалось получить ключ доступа"
-  # Секрет показывается один раз: сохраняем в локальный файл (он в cloud/.gitignore).
-  { grep -vE '^(S3_ACCESS_KEY_ID|S3_SECRET_ACCESS_KEY)=' "$ENV_FILE" || true; echo "S3_ACCESS_KEY_ID=$KEY_ID"; echo "S3_SECRET_ACCESS_KEY=$KEY_SECRET"; } > "$ENV_FILE.tmp"
-  mv "$ENV_FILE.tmp" "$ENV_FILE"
-  echo "Ключ создан и записан в $ENV_FILE"
-else
-  echo "Ключ доступа уже есть в $ENV_FILE, пропускаю."
-fi
 
 # ---- бакет ----
 say "Бакет $BUCKET"
