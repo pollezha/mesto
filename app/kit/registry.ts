@@ -351,12 +351,12 @@ export const kit: KitEntry[] = [
         widths: [768, 380],
       },
       {
-        label: 'Locale=RU|EN, Size=Default · успех (Р67)',
+        label: 'Locale=RU|EN, Size=Default · успех, карточка с галочкой (Р67, Н91)',
         props: { size: 'default', state: 'success' },
         widths: [1920, 1440, 1280, 1024],
       },
       {
-        label: 'Locale=RU|EN, Size=Small · успех (Р67)',
+        label: 'Locale=RU|EN, Size=Small · успех, карточка с галочкой (Р67, Н91)',
         props: { size: 'small', state: 'success' },
         widths: [768, 380],
       },

@@ -80,7 +80,12 @@ const { locale } = useI18n()
   --_cta-gap: 24px; /* Figma I2074:2565 @380 */
   --_cta-radius: var(--radius-64); /* 40 — Figma I2074:2565 @380 */
   --_cta-mail-pad-y: 16px; /* Figma I2074:2565;23:3894 @380 */
-  --_cta-line: 3.424px; /* Figma 8:621 (линия под почтой, на всех ширинах) */
+  /* Н92 — владелец 30.11.2026: на < 768 строка почты спокойнее, кеглем текста формы, тонкая линия; с 768 — по Figma */
+  --_cta-mail-fs: var(--fs-txt-3);
+  --_cta-mail-lh: var(--lh-txt-3);
+  --_cta-mail-weight: var(--fw-regular);
+  --_cta-line: 1px;
+  --_cta-line-color: var(--color-white-a50); /* Alpha/White 50 */
   --_cta-form-max: 806px; /* Figma 2073:156 (max-width формы, Desktop) */
   --_cta-lead-min: 460px; /* Figma 8:766 (min-width текстовой колонки, Desktop) */
   /* scroll-margin якоря: высота навбара + его отступ сверху + такой же снизу (NavBar 35:2546 @380: 80 → 64 по Н50, top 12) */
@@ -153,8 +158,8 @@ const { locale } = useI18n()
 .contacts-cta__or {
   margin: 0;
   color: var(--color-extra-white-a60); /* Alpha/ExtraWhite 60 */
-  font-size: var(--fs-txt-1);
-  line-height: var(--lh-txt-1);
+  font-size: var(--_cta-mail-fs);
+  line-height: var(--_cta-mail-lh);
   font-weight: var(--fw-regular); /* Text 1 */
 }
 
@@ -165,11 +170,11 @@ const { locale } = useI18n()
   justify-content: space-between;
   box-sizing: border-box;
   padding-block: var(--_cta-mail-pad-y);
-  border-bottom: var(--_cta-line) solid var(--color-extra-white); /* Achromatic/ExtraWhite */
+  border-bottom: var(--_cta-line) solid var(--_cta-line-color);
   color: var(--color-white); /* Achromatic/White */
-  font-size: var(--fs-h3); /* Heading 3; ↗ равна кеглю (1em) */
-  line-height: var(--lh-h3);
-  font-weight: var(--fw-medium);
+  font-size: var(--_cta-mail-fs); /* ↗ равна кеглю (1em) */
+  line-height: var(--_cta-mail-lh);
+  font-weight: var(--_cta-mail-weight);
   text-decoration: none;
   transition: opacity 300ms ease-out;
 }
@@ -199,6 +204,11 @@ const { locale } = useI18n()
 /* ---------- 768: Mobile, паддинги и gap по Figma I2064:1582 @768 ---------- */
 @media (min-width: 768px) {
   .contacts-cta {
+    --_cta-mail-fs: var(--fs-h3); /* Heading 3, Figma 8:621 */
+    --_cta-mail-lh: var(--lh-h3);
+    --_cta-mail-weight: var(--fw-medium);
+    --_cta-line: 3.424px; /* Figma 8:621 (линия под почтой) */
+    --_cta-line-color: var(--color-extra-white); /* Achromatic/ExtraWhite */
     --_cta-pad-top: 48px; /* Figma I2064:1582 @768 */
     --_cta-pad-x: 24px; /* Figma I2064:1582 @768 */
     --_cta-pad-bottom: 170px; /* Figma I2064:1582 @768 */

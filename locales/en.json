@@ -36,7 +36,10 @@
       "consent": "consent to the processing of my personal data"
     },
     "required": "This field is required",
-    "success": "Thank you! Our manager will be in touch soon.",
+    "success": {
+      "title": "Thank you!",
+      "text": "Our manager will be in touch soon."
+    },
     "error": "Something went wrong. Please try again or email hello{'@'}mesto.studio"
   },
   "footer": {

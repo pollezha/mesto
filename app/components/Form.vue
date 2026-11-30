@@ -32,8 +32,12 @@ watch(
 
 // После успеха фокус — на текст сообщения (ТЗ → «Форма» п. 4)
 const successText = ref<HTMLElement | null>(null)
+const root = ref<HTMLElement | null>(null)
+// Н91 — карточка успеха сохраняет высоту формы: замер до замены содержимого (watch выполняется до обновления DOM)
+const frozenHeight = ref<number | null>(null)
 watch(status, async (value) => {
   if (value !== 'success') return
+  frozenHeight.value = root.value?.offsetHeight ?? null
   await nextTick()
   successText.value?.focus()
 })
@@ -51,12 +55,20 @@ function onSubmit() {
 
 <template>
   <!-- aria-live="polite": успех и ошибка отправки объявляются читалкам (ТЗ → «Форма» п. 4) -->
-  <div class="form" :class="`form--${props.size}`" aria-live="polite">
-    <!-- Успех (Р67): поля, чекбоксы и кнопка заменяются текстом внутри той же карточки -->
-    <!-- TODO(question): В26 — вид текста успеха «как в ТЗ»: Text 1 Black внутри карточки -->
-    <p v-if="status === 'success'" ref="successText" class="form__success" tabindex="-1">
-      {{ $t('form.success') }}
-    </p>
+  <div
+    ref="root"
+    class="form"
+    :class="[`form--${props.size}`, { 'form--success': status === 'success' }]"
+    :style="status === 'success' && frozenHeight ? { minHeight: `${frozenHeight}px` } : undefined"
+    aria-live="polite"
+  >
+    <!-- Успех (Р67): поля, чекбоксы и кнопка заменяются сообщением внутри той же карточки, высота карточки прежняя -->
+    <!-- TODO(question): new Н91 — вид успеха: карточка с галочкой, решение владельца 30.11.2026; В26 — вид «как в ТЗ» -->
+    <div v-if="status === 'success'" ref="successText" class="form__success" tabindex="-1">
+      <span class="form__success-icon" aria-hidden="true" />
+      <p class="form__success-title">{{ $t('form.success.title') }}</p>
+      <p class="form__success-text">{{ $t('form.success.text') }}</p>
+    </div>
     <!-- method/action: до гидратации и без JS нативная отправка уходит POST-ом, а не GET с данными в адресе
          (Р18, Р42); после гидратации — @submit.prevent. TODO: приём нативного POST — этап /api/lead -->
     <form
@@ -188,6 +200,7 @@ function onSubmit() {
 @media (min-width: 768px) {
   .form--small,
   .form--auto {
+    --_form-success-circle: 64px; /* Н91 */
     --_form-pad-y: var(--space-48); /* 29, Figma I2074:5853 @768 */
     --_form-pad-x: var(--space-48);
     --_form-gap: var(--space-32); /* 19, Figma I2074:5853 @768 */
@@ -206,16 +219,73 @@ function onSubmit() {
   width: 100%;
 }
 
-/* Успех (Р67): Text 1, Achromatic/Black; паддинги карточки прежние. В форме Small — Text 1 Mobile (Р72, В26),
-   на ≥ 1024 — Text 1 своей ширины. Получает фокус программно (tabindex -1) — обводки нет: в ТЗ → «Общие правила» п. 8
-   его нет среди элементов с обводкой фокуса. */
+/* Успех (Н91, владелец 30.11.2026): по центру карточки синий круг с галочкой, «Спасибо!» (Heading 4), ниже текст.
+   Круг 48 на 380 и 64 с 768 — значения владельца (не из кита), галочка — маска из SVG чекбокса (Figma Checkbox, Small).
+   Получает фокус программно (tabindex -1) — обводки нет: в ТЗ → «Общие правила» п. 8 его нет среди элементов с обводкой. */
+.form--success {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .form__success {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
   outline: none;
+  text-align: center;
+  animation: form-success-in 300ms ease-out;
+}
+
+.form__success-icon {
+  width: var(--_form-success-circle);
+  height: var(--_form-success-circle);
+  margin-bottom: var(--space-12);
+  border-radius: var(--radius-max);
+  background-color: var(--color-blue-500); /* Brand Blue/500 */
+  /* галочка белая: фон-слой поверх круга через градиент не нужен — рисуем маской на ::after */
+  position: relative;
+}
+
+.form__success-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-white); /* Achromatic/White */
+  -webkit-mask: url('~/assets/images/checkbox-check-small.svg') center / 100% 100% no-repeat;
+  mask: url('~/assets/images/checkbox-check-small.svg') center / 100% 100% no-repeat;
+}
+
+.form__success-title {
+  margin: 0;
   color: var(--color-black); /* Achromatic/Black */
-  font-size: var(--_form-success-fs);
-  line-height: var(--_form-success-lh);
+  font-size: var(--fs-h4);
+  line-height: var(--lh-h4);
+  font-weight: var(--fw-medium);
+}
+
+.form__success-text {
+  margin: 0;
+  color: var(--color-gray-700); /* Achromatic/Gray 700 */
+  font-size: var(--fs-txt-3);
+  line-height: var(--lh-txt-3);
   font-weight: var(--fw-regular);
+}
+
+@keyframes form-success-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form__success {
+    animation: none;
+  }
 }
 
 /* Ошибка отправки: Caption 2, System/Error; в форме Small — Caption 2 Mobile (Р72, В26; контраст 3,9:1 — В27) */
@@ -230,16 +300,14 @@ function onSubmit() {
 .form--default {
   --_form-error-fs: var(--fs-caption-2);
   --_form-error-lh: var(--lh-caption-2);
-  --_form-success-fs: var(--fs-txt-1);
-  --_form-success-lh: var(--lh-txt-1);
+  --_form-success-circle: 64px; /* Н91, владелец 30.11.2026 */
 }
 
 .form--small,
 .form--auto {
   --_form-error-fs: 12px; /* Caption 2 Mobile, как подпись чекбокса Small (Р72, В26, В27) */
   --_form-error-lh: 16px;
-  --_form-success-fs: 20px; /* Text 1 Mobile (Р72, В26) */
-  --_form-success-lh: 24px;
+  --_form-success-circle: 48px; /* Н91, владелец 30.11.2026 */
 }
 
 /* size=auto на ≥ 1024 — значения Default (источники — у .form--default) */
@@ -251,8 +319,7 @@ function onSubmit() {
     --_form-radius: var(--radius-40);
     --_form-error-fs: var(--fs-caption-2);
     --_form-error-lh: var(--lh-caption-2);
-    --_form-success-fs: var(--fs-txt-1);
-    --_form-success-lh: var(--lh-txt-1);
+    --_form-success-circle: 64px; /* Н91 */
   }
 }
 </style>
