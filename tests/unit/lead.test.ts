@@ -208,6 +208,24 @@ describe('POST /api/lead', () => {
       expect(rateLimitSize()).toBe(3) // 8.8.8.8 удалён, 1.0.0.2 добавлен
     })
 
+    it('таймер очищает IP без новых запросов, resetRateLimit его гасит (Н88)', () => {
+      vi.useFakeTimers()
+      try {
+        resetRateLimit()
+        takeRateLimit('8.8.8.8') // стартует таймер
+        expect(rateLimitSize()).toBe(1)
+        vi.advanceTimersByTime(RATE_LIMIT.windowMs - 1000)
+        expect(rateLimitSize()).toBe(1)
+        vi.advanceTimersByTime(RATE_LIMIT.windowMs + 61_000)
+        expect(rateLimitSize()).toBe(0)
+        resetRateLimit()
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+        resetRateLimit()
+      }
+    })
+
     it('Map не растёт бесконечно: при потоке разных IP остаётся только окно', () => {
       const t0 = 20_000_000
       for (let i = 0; i < 500; i++) takeRateLimit(`11.0.${i >> 8}.${i & 255}`, t0 + i * 1000)
@@ -447,6 +465,7 @@ describe('POST /api/lead', () => {
           'Имя: Анна <b>Иванова</b>',
           'Контакт: anna@example.com',
           'Сообщение: Нужен ребрендинг & сайт',
+          'Согласие на обработку персональных данных: да',
           'Рассылка: да',
           'Язык: RU',
           'Страница: /services',
@@ -468,6 +487,16 @@ describe('POST /api/lead', () => {
       await send({ ...valid, message: '  ', newsletter: false })
       expect(mailText()).toContain('Сообщение: —')
       expect(mailText()).toContain('Рассылка: нет')
+    })
+
+    it('согласие — строка после «Сообщение», перед «Рассылка»; на EN тоже (Н88)', async () => {
+      await send(valid)
+      const t = mailText()
+      const c = t.indexOf('Согласие на обработку персональных данных: да')
+      expect(c).toBeGreaterThan(t.indexOf('Сообщение:'))
+      expect(c).toBeLessThan(t.indexOf('Рассылка:'))
+      await send({ ...valid, locale: 'en' })
+      expect(mailText()).toContain('Согласие на обработку персональных данных: да')
     })
 
     it('EN: без строки «Рассылка», «Язык: EN»', async () => {

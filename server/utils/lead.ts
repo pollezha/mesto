@@ -111,6 +111,7 @@ export function isInternalIp(ip: string): boolean {
 // Устаревшие записи из Map удаляются не чаще раза в минуту — Н73.
 const hits = new Map<string, number[]>()
 let lastSweep = 0
+let sweepTimer: ReturnType<typeof setInterval> | undefined
 const sends: number[] = []
 let internalWarned = false
 
@@ -118,8 +119,25 @@ let internalWarned = false
 export function resetRateLimit() {
   hits.clear()
   lastSweep = 0
+  if (sweepTimer) clearInterval(sweepTimer)
+  sweepTimer = undefined
   sends.length = 0
   internalWarned = false
+}
+
+function sweep(now: number) {
+  for (const [key, list] of hits) {
+    if (list.every((t) => now - t >= RATE_LIMIT.windowMs)) hits.delete(key)
+  }
+}
+
+// Н88: IP не должен жить в памяти дольше окна лимита, даже если новых заявок нет —
+// поэтому чистим по таймеру (один раз на процесс, unref — таймер не держит процесс).
+// Итог: IP удаляется не позже чем через окно (10 мин) + SWEEP_INTERVAL_MS (1 мин) после последней заявки.
+function ensureSweepTimer() {
+  if (sweepTimer) return
+  sweepTimer = setInterval(() => sweep(Date.now()), SWEEP_INTERVAL_MS)
+  sweepTimer.unref()
 }
 
 export function rateLimitSize() {
@@ -139,10 +157,9 @@ export function takeRateLimit(rawIp: string, now = Date.now()): boolean {
   const ip = rateLimitKey(rawIp)
   if (now - lastSweep >= SWEEP_INTERVAL_MS) {
     lastSweep = now
-    for (const [key, list] of hits) {
-      if (list.every((t) => now - t >= RATE_LIMIT.windowMs)) hits.delete(key)
-    }
+    sweep(now)
   }
+  ensureSweepTimer()
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT.windowMs)
   if (recent.length >= RATE_LIMIT.max) {
     hits.set(ip, recent)
@@ -190,6 +207,9 @@ export function formatLead(lead: LeadInput): string {
     `Имя: ${lead.name}`,
     `Контакт: ${lead.contact}`,
     `Сообщение: ${lead.message.trim() === '' ? '—' : lead.message}`,
+    // TODO(question): new Н88 — отступление от Р54: строка-доказательство согласия (ч. 3 ст. 9 152-ФЗ);
+    // согласие обязательно (без него 422), поэтому всегда «да».
+    'Согласие на обработку персональных данных: да',
   ]
   if (lead.locale === 'ru') lines.push(`Рассылка: ${lead.newsletter ? 'да' : 'нет'}`)
   lines.push(`Язык: ${lead.locale.toUpperCase()}`, `Страница: ${lead.page}`)
