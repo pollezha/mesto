@@ -45,13 +45,53 @@ function closeMenu() {
   open.value = false
 }
 
+// Н89 — владелец 30.11.2026: на iPhone видна обратная связь нажатия (синий текст), без серого прямоугольника.
+// Тап короткий, а меню сразу закрывается — пункт на ~120 мс остаётся синим (--pressed), потом закрытие/переход.
+// При prefers-reduced-motion и на ≥ 1024 (там меню — строка в капсуле) задержки нет.
+const PRESS_MS = 120
+const pressed = ref<string | null>(null)
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+function withPress(key: string, go: () => void) {
+  if (
+    pressed.value ||
+    window.matchMedia('(prefers-reduced-motion: reduce), (min-width: 1024px)').matches
+  ) {
+    clearTimeout(pressTimer)
+    pressed.value = null
+    go()
+    return
+  }
+  pressed.value = key
+  pressTimer = setTimeout(() => {
+    pressed.value = null
+    go()
+  }, PRESS_MS)
+}
+function onPage(event: MouseEvent, path: string) {
+  if (isModifiedClick(event)) return closeMenu()
+  event.preventDefault()
+  withPress(path, () => {
+    closeMenu()
+    navigateTo(localePath(path))
+  })
+}
+
 // Р6, Р68: обычный <a href> (RouterLink сработал бы раньше нашего обработчика и перебил плавный скролл).
 // Цель на текущей странице — плавный скролл, иначе — переход по href.
-function onAnchor(event: MouseEvent, href: string, scrollToTarget: () => boolean) {
+function onAnchor(
+  event: MouseEvent,
+  href: string,
+  scrollToTarget: () => boolean,
+  pressKey?: string,
+) {
   if (isModifiedClick(event)) return
   event.preventDefault()
-  closeMenu()
-  if (!scrollToTarget()) navigateTo(href)
+  const go = () => {
+    closeMenu()
+    if (!scrollToTarget()) navigateTo(href)
+  }
+  if (pressKey) withPress(pressKey, go)
+  else go()
 }
 
 function onLogo(event: MouseEvent) {
@@ -62,7 +102,7 @@ function onLogo(event: MouseEvent) {
 }
 
 function onProjects(event: MouseEvent) {
-  onAnchor(event, projectsTo.value, () => isHome.value && scrollToId('projects'))
+  onAnchor(event, projectsTo.value, () => isHome.value && scrollToId('projects'), 'projects')
 }
 
 function onDiscuss(event: MouseEvent) {
@@ -248,7 +288,11 @@ function onDesktopChange(event: MediaQueryListEvent) {
   if (event.matches) closeMenu()
 }
 
+// iOS Safari включает :active, только если у элемента или предка есть touchstart-обработчик (Н89)
+function noop() {}
+
 onMounted(() => {
+  root.value?.addEventListener('touchstart', noop, { passive: true })
   // На ≥ 1024 мобильного меню нет — закрыть
   desktopQuery = window.matchMedia('(min-width: 1024px)')
   desktopQuery.addEventListener('change', onDesktopChange)
@@ -273,6 +317,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  root.value?.removeEventListener('touchstart', noop)
+  clearTimeout(pressTimer)
   desktopQuery?.removeEventListener('change', onDesktopChange)
   if (import.meta.client) {
     window.removeEventListener('scroll', onScroll)
@@ -323,17 +369,32 @@ onBeforeUnmount(() => {
     <nav :id="menuId" ref="panel" class="navbar__panel" tabindex="-1">
       <ul class="navbar__list">
         <li>
-          <a :href="projectsTo" class="navbar__item" @click="onProjects">
+          <a
+            :href="projectsTo"
+            class="navbar__item"
+            :class="{ 'navbar__item--pressed': pressed === 'projects' }"
+            @click="onProjects"
+          >
             {{ t('nav.projects') }}
           </a>
         </li>
         <li>
-          <NuxtLinkLocale to="/services" class="navbar__item" @click="closeMenu">
+          <NuxtLinkLocale
+            to="/services"
+            class="navbar__item"
+            :class="{ 'navbar__item--pressed': pressed === '/services' }"
+            @click="onPage($event, '/services')"
+          >
             {{ t('nav.services') }}
           </NuxtLinkLocale>
         </li>
         <li>
-          <NuxtLinkLocale to="/contacts" class="navbar__item" @click="closeMenu">
+          <NuxtLinkLocale
+            to="/contacts"
+            class="navbar__item"
+            :class="{ 'navbar__item--pressed': pressed === '/contacts' }"
+            @click="onPage($event, '/contacts')"
+          >
             {{ t('nav.contacts') }}
           </NuxtLinkLocale>
         </li>
@@ -571,7 +632,8 @@ onBeforeUnmount(() => {
   -webkit-tap-highlight-color: transparent;
 }
 
-.navbar__item:active {
+.navbar__item:active,
+.navbar__item--pressed {
   color: var(--color-blue-500);
 }
 
