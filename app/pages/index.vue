@@ -18,10 +18,8 @@ usePageSeo({
   alternates: true,
 })
 
-// Н51 — решение владельца 24.11.2026, правка 27.11 (предложение дизайнера): на ≥ 1024 мягкая доводка (scroll-snap proximity)
-// только hero → Проекты → перебивка → Услуги → футер; кейсы 2–4 и форма без остановок. На < 1024 разделы по содержимому.
-// Класс на html снимается при уходе с главной (useHead живёт, пока жива страница). TODO(question): new Н51
-useHead({ htmlAttrs: { class: 'is-snap-home' } })
+// Н89 — владелец 30.11.2026: без доводки и экранов во всю высоту — непрерывный поток, как на странице «Услуги» (отменяет Н51/Н82
+// на ≥ 1024; hero — по окну, Н47). TODO(question): new Н89
 
 const homePath = computed(() => localePath('/'))
 const isEn = computed(() => locale.value === 'en')
@@ -42,7 +40,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     <NavBar />
     <main>
       <!-- Header: hero и полоса Menu поверх (≥ 1024, Р23) -->
-      <div class="home__hero home__stop">
+      <div class="home__hero">
         <div class="home__menu">
           <a
             :href="homePath"
@@ -68,8 +66,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
               v-for="n in [1, 2, 3, 4] as const"
               :key="n"
               class="home__case-item"
-              :class="n === 1 && 'home__stop'"
-            >
+                          >
               <!-- Н60: на ≥ 1024 подпись и кейс 1 — один экран (обёртка), на < 1024 обёртка не участвует в раскладке;
                    подпись для десктопа — второй экземпляр (скрыт на < 1024), верхний — для мобильной раскладки -->
               <div class="home__first">
@@ -92,9 +89,9 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 
       <!-- Н65: перебивка между «Проектами» и «Услугами» на всех ширинах; на < 1024 — крупнее и с воздухом
            (владелец 24.11.2026, см. стили ниже). TODO(question): new Н65 -->
-      <Typing class="home__typing home__typing-d home__stop" />
+      <Typing class="home__typing home__typing-d" />
 
-      <section class="home__services home__stop">
+      <section class="home__services">
         <CaptionHeading :num="$t('home.services.num')">{{
           $t('home.services.title')
         }}</CaptionHeading>
@@ -121,9 +118,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   --_hm-sv-gap: var(--space-20); /* Figma 35:2503 @380 … 35:2209 @1920 */
   --_hm-scroll-margin: 88px; /* 12 + 64 + 12: NavBar 35:2546 @380, Н17 (как у #form); Н50 — высота навбара 80 → 64 */
 
-  --_hm-pad-top: var(
-    --_hm-pad-y
-  ); /* поле раздела сверху (Н51: подпись «Проекты» — верх остановки) */
+  --_hm-pad-top: var(--_hm-pad-y); /* поле раздела «Проекты» сверху */
   --_hm-cap-h: var(
     --lh-h3
   ); /* высота подписи «Проекты» = её line-height (CaptionHeading: < 768 h3, ≥ 768 h5) */
@@ -158,11 +153,8 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   margin-inline: auto;
 }
 
+/* Н47: кейс 1 по высоте окна — резерв под подпись «Проекты» над ним (поле раздела + подпись + зазор), см. --cc-avail-h-1 в CaseCard */
 .home__projects {
-  /* Н51 (≥ 1024) — владелец 24.11.2026: подпись «Проекты» в одном экране с кейсом 1. Остановка (и якорь #projects, ТЗ
-     «Общие правила» п. 9) — верх раздела, scroll-margin нет, чтобы остановки не сдвигались; кейс 1 ниже на этот резерв
-     (см. --cc-avail-h-1 в CaseCard). На < 1024 (Н56) якорь #projects — сам раздел со scroll-margin под навбар (Н17).
-     TODO(question): new Н51 */
   --cc-top-reserve: calc(var(--_hm-pad-top) + var(--_hm-cap-h) + var(--_hm-gap));
 }
 
@@ -243,7 +235,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 }
 /* ---------- Н64 (снимает карусель Н56) — владелец 24.11.2026: на < 1024 «Проекты» — кейсы друг за другом, как в Figma
    35:2474 @380 / 2064:1543 @768: кейс 1 Mobile Featured, кейсы 2–4 Stacked, промежуток --_hm-cases-gap. Разделы по содержимому,
-   без scroll snap и высоты окна (Н56). Н51 остаётся для ≥ 1024 (блок ниже). Это база; на ≥ 1024 правила переопределяются. */
+   без scroll snap и высоты окна (Н56). Это база; на ≥ 1024 правила переопределяются. */
 .home__projects {
   scroll-margin-top: var(--_hm-scroll-margin); /* ТЗ «Общие правила» п. 9, Н17 */
 }
@@ -325,28 +317,10 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   }
 }
 
-/* ---------- Н51 — владелец 24.11.2026: на ≥ 1024 каждый раздел главной — один экран (scroll snap по вертикали) ----------
-   Правка 27.11 (предложение дизайнера, владелец): доводка (proximity) только до точек .home__stop — hero, экран «Проекты»
-   (подпись + кейс 1, верх раздела = якорь #projects), перебивка, «Услуги» — и до футера. Кейсы 2–4 и форма — без
-   остановок, прокручиваются свободно. Высота экрана = высота окна с учётом zoom (Н50) — только у точек доводки.
-   TODO(question): new Н51 */
-@media (prefers-reduced-motion: reduce) {
-  html.is-snap-home {
-    scroll-behavior: auto; /* snap остаётся, плавности нет */
-  }
-}
-
+/* ---------- Н89 — владелец 30.11.2026: без доводки и экранов во всю высоту — непрерывный поток, как на странице «Услуги»
+   (отменяет Н51/Н82 на ≥ 1024; hero — по окну, Н47). Разделы по содержимому с отступами Figma своей ширины.
+   TODO(question): new Н89 */
 @media (min-width: 1024px) {
-  .home {
-    --_hm-screen-h: calc(100vh / var(--site-zoom)); /* Н50 */
-  }
-
-  @supports (height: 100svh) {
-    .home {
-      --_hm-screen-h: calc(100svh / var(--site-zoom));
-    }
-  }
-
   /* Возврат значений ≥ 1024 после мобильной базы выше (Н61, Н64, Н65): как во фреймах 1024 … 1920 */
   .home {
     --_hm-pad-x: var(--space-20); /* 12 — Figma 2064:1540 @768 … 35:2175 @1920 */
@@ -368,8 +342,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   }
 
   .home__projects {
-    scroll-margin-top: 0; /* Н51: остановка — верх раздела, якорь #projects без поля */
-    padding: 0 var(--_hm-pad-x) var(--_hm-pad-y); /* верх раздела = верх экрана Проекты (якорь #projects) */
+    padding: var(--_hm-pad-y) var(--_hm-pad-x); /* Figma 2064:1540 @768 … 35:2175 @1920; якорь #projects — scroll-margin под навбар (Н17) */
   }
 
   .home__services {
@@ -387,33 +360,10 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     overflow-wrap: normal;
   }
 
-  .home__stop {
-    scroll-snap-align: start;
-  }
-
-  /* Футер — остановка по верху: заголовки колонок видны, а выше окна (низкое окно) прокручивается свободно до конца
-     страницы; ниже окна — позиция упирается в конец страницы. */
-  .home__footer {
-    scroll-snap-align: start;
-  }
-
-  /* Раздел «Проекты» целиком не остановка: он выше окна (4 кейса), его snap area покрывает окно и браузер разрешает любую
-     позицию внутри. Точка доводки «Проекты» — экран «подпись + кейс 1» (li кейса 1, он же верх раздела; .home__stop). */
-  /* Н60/Н82 — владелец 27.11.2026: без экрана во всю высоту — промежуток до кейса 2 как в Figma. Остановка — верх блока
-     «подпись + кейс 1» (li кейса 1, он же верх раздела); блок не растягивается на окно и не центрируется: подпись и кейс 1
-     сверху с полем --_hm-pad-top, кейс 2 — через обычный --_hm-cases-gap. Низкое окно — кейс 1 по Н47. TODO(question): new Н60, Н82 */
-
-  /* кейсы на десктопе — колонка карточек (Н51), список и элементы в раскладке не участвуют */
+  /* Н60: подпись и кейс 1 — один блок; кейсы на десктопе — колонка карточек, список и элементы в раскладке не участвуют */
   .home__list,
   .home__case-item {
     display: contents;
-  }
-
-  .home__case-item.home__stop {
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    padding-block: var(--_hm-pad-top) 0; /* верх — поле под показанный навбар; низ без поля — промежуток до кейса 2 даёт --_hm-cases-gap */
   }
 
   .home__first {
@@ -429,44 +379,11 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   .home__cases {
     display: flex;
     flex-direction: column;
-    gap: var(--_hm-cases-gap); /* Н51 (27.11): кейсы 2–4 — как во фрейме, промежуток 29 @768 (2064:1543), на ≥ 1024 тот же шаг --space-48 */
-  }
-
-  .home__services {
-    justify-content: flex-start; /* Н51/Н59: «Услуги» — экран; от верха, чтобы раскрытие блока не двигало подпись и блоки */
-    min-height: var(--_hm-screen-h);
-  }
-
-  .home__typing {
-    display: flex;
-    flex-direction: column;
-    justify-content: center; /* Н51: перебивка — экран, текст по центру */
-    min-height: var(--_hm-screen-h);
+    gap: var(--_hm-cases-gap); /* кейсы 2–4 — как во фрейме, 29 @768 (2064:1543), на ≥ 1024 тот же шаг --space-48 */
   }
 
   .home .home__hero :deep(.hero-gif) {
     min-height: min-content;
-  }
-
-  /* Раздел не помещается в низкое окно — поля и промежутки внутри раздела сжимаются от высоты окна (не кегли и не поля формы):
-     значение фрейма, если окно высокое, до 8 / 6 / 12 px в самом низком. Н51 */
-  .home__services {
-    padding-block: clamp(8px, calc((var(--_hm-screen-h) - 760px) * 0.5), var(--_hm-sv-pad-y));
-  }
-
-  .home__services-list {
-    gap: clamp(6px, calc((var(--_hm-screen-h) - 760px) * 0.3), var(--_hm-sv-gap));
-  }
-}
-</style>
-
-<style>
-/* Н51: scroll snap — на корне прокрутки главной (класс ставит страница, useHead); на других страницах класса нет.
-   Н56: только на ≥ 1024, на < 1024 разделы по содержимому. Правка 27.11: proximity — доводка только у точек (hero, Проекты,
-   перебивка, Услуги, футер), между ними прокрутка свободная */
-@media (min-width: 1024px) {
-  html.is-snap-home {
-    scroll-snap-type: y proximity;
   }
 }
 </style>

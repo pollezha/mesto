@@ -215,7 +215,7 @@ const rootProps = computed(() => (props.n === 1 ? { to: '/cases/pharmacy-rebrand
      --cc-u — одна единица фрейма в px (доля ширины карточки), --cc-h — итоговая высота карточки. */
   .case-card {
     --cc-pad-y: var(--space-48);
-    --cc-screen-h: calc(100vh / var(--site-zoom)); /* Н51, Н50 */
+    --cc-screen-h: calc(100vh / var(--site-zoom)); /* Н47, Н50 */
   }
 
   @supports (height: 100svh) {
