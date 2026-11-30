@@ -90,6 +90,16 @@ describe('locales', () => {
     )
   })
 
+  it('form.success: заголовок + пробел + текст совпадает с «Контентом» (с точностью до неразрывных пробелов)', () => {
+    const plain = (v: string) => v.split(NBSP).join(' ')
+    expect(plain(`${ru.form.success.title} ${ru.form.success.text}`)).toBe(
+      'Спасибо! Наш менеджер скоро свяжется с вами.',
+    )
+    expect(plain(`${en.form.success.title} ${en.form.success.text}`)).toBe(
+      'Thank you! Our manager will be in touch soon.',
+    )
+  })
+
   it('тексты со ссылками собираются в строки «Контента»', () => {
     const tFor = (locale: 'ru' | 'en') =>
       createI18n({ legacy: false, locale, messages: makeMessages() }).global.t as (
