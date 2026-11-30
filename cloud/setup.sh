@@ -19,6 +19,11 @@ for k in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_FROM MAIL_TO; do
   [ -n "$(env_file_get "$k")" ] || die "в $ENV_FILE не заполнено $k"
 done
 echo "Каталог: $FOLDER_ID"
+# Бакет — основная база заявок, владелец обязан их читать и удалять (Н94): без OWNER_ID политика закрыла бы бакет и от него.
+if [ -z "${OWNER_ID:-}" ]; then
+  die "не задан OWNER_ID — id вашего пользователя Yandex Cloud. Узнать: yc iam user-account get <ваш логин Яндекса> (поле id) или в консоли: «Управление доступом» → ваш аккаунт. Запуск: OWNER_ID=<id> bash cloud/setup.sh"
+fi
+case "$OWNER_ID" in *[!A-Za-z0-9]*) die "OWNER_ID должен состоять только из букв и цифр";; esac
 
 # ---- сервисные аккаунты ----
 ensure_sa() {
@@ -48,21 +53,17 @@ echo "Удаление объектов leads/ через 1095 дней зада
 # Доступ функции только на загрузку (Н94). Роль на каталог не выдаётся: storage.uploader включает и чтение (storage.viewer).
 # По документации Object Storage запрос сначала должен пройти IAM или ACL бакета, и только потом проверяется политика бакета.
 # Поэтому: ACL бакета даёт сервисному аккаунту функции право записи, а политика бакета сужает его до s3:PutObject на leads/*
-# (чтение, список и удаление не подходят ни под одно правило и отклоняются).
+# (чтение, список и удаление для функции не подходят ни под одно правило и отклоняются).
+# Владельцу (OWNER_ID) политика даёт список, чтение и удаление в leads/*.
 # Заменяет всю ACL бакета: --grants задаёт её целиком (владелец бакета сохраняет доступ).
 yc storage bucket update --name "$BUCKET" \
   --grants "grant-type=grant-type-account,grantee-id=$SA_FN_ID,permission=permission-write" >/dev/null
 POLICY_TMP="$CLOUD_DIR/bucket-policy.rendered.tmp"
 trap 'rm -f "$POLICY_TMP"' EXIT
-# OWNER_ID (необязательно): id вашего пользователя Yandex Cloud, чтобы читать заявки в консоли. Без него политика закрывает чтение всем.
-node -e '
-  const fs = require("fs");
-  const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/@@SERVICE_ACCOUNT_ID@@/g, process.argv[2]).replace(/@@BUCKET@@/g, process.argv[3]));
-  if (process.argv[4]) p.Statement.push({ Sid: "OwnerRead", Effect: "Allow", Principal: { CanonicalUser: process.argv[4] },
-    Action: ["s3:GetObject", "s3:ListBucket"], Resource: ["arn:aws:s3:::" + process.argv[3], "arn:aws:s3:::" + process.argv[3] + "/*"] });
-  fs.writeFileSync(process.argv[5], JSON.stringify(p));' "$CLOUD_DIR/bucket-policy.json" "$SA_FN_ID" "$BUCKET" "${OWNER_ID:-}" "$POLICY_TMP"
+# Владелец читает и удаляет заявки сам (ответы на запросы субъектов, отзыв согласия: удаление в течение 30 дней, ч. 5 ст. 21 152-ФЗ).
+sed -e "s/@@SERVICE_ACCOUNT_ID@@/$SA_FN_ID/g" -e "s/@@BUCKET@@/$BUCKET/g" -e "s/@@OWNER_ID@@/$OWNER_ID/g" \n  "$CLOUD_DIR/bucket-policy.json" > "$POLICY_TMP"
 yc storage bucket update --name "$BUCKET" --policy-from-file "$POLICY_TMP" >/dev/null
-echo "ACL (запись) и политика (только PutObject в leads/*) для $SA_FUNCTION заданы."
+echo "ACL (запись) и политика заданы: $SA_FUNCTION — только PutObject в leads/*; владелец — список, чтение, удаление."
 
 # ---- функция ----
 say "Функция $FUNCTION_NAME"

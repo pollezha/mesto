@@ -7,6 +7,20 @@
       "Principal": { "CanonicalUser": "@@SERVICE_ACCOUNT_ID@@" },
       "Action": ["s3:PutObject"],
       "Resource": ["arn:aws:s3:::@@BUCKET@@/leads/*"]
+    },
+    {
+      "Sid": "OwnerListBucket",
+      "Effect": "Allow",
+      "Principal": { "CanonicalUser": "@@OWNER_ID@@" },
+      "Action": ["s3:ListBucket"],
+      "Resource": ["arn:aws:s3:::@@BUCKET@@"]
+    },
+    {
+      "Sid": "OwnerReadDeleteLeads",
+      "Effect": "Allow",
+      "Principal": { "CanonicalUser": "@@OWNER_ID@@" },
+      "Action": ["s3:GetObject", "s3:DeleteObject"],
+      "Resource": ["arn:aws:s3:::@@BUCKET@@/leads/*"]
     }
   ]
 }
