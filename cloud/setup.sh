@@ -55,14 +55,16 @@ echo "Удаление объектов leads/ через 1095 дней зада
 # Поэтому: ACL бакета даёт сервисному аккаунту функции право записи, а политика бакета сужает его до s3:PutObject на leads/*
 # (чтение, список и удаление для функции не подходят ни под одно правило и отклоняются).
 # Владельцу (OWNER_ID) политика даёт список, чтение и удаление в leads/*.
-# Заменяет всю ACL бакета: --grants задаёт её целиком (владелец бакета сохраняет доступ).
-yc storage bucket update --name "$BUCKET" \
-  --grants "grant-type=grant-type-account,grantee-id=$SA_FN_ID,permission=permission-write" >/dev/null
+# Сначала политика, потом ACL: если скрипт упадёт посередине, функция не должна остаться с неограниченной записью.
 POLICY_TMP="$CLOUD_DIR/bucket-policy.rendered.tmp"
 trap 'rm -f "$POLICY_TMP"' EXIT
 # Владелец читает и удаляет заявки сам (ответы на запросы субъектов, отзыв согласия: удаление в течение 30 дней, ч. 5 ст. 21 152-ФЗ).
-sed -e "s/@@SERVICE_ACCOUNT_ID@@/$SA_FN_ID/g" -e "s/@@BUCKET@@/$BUCKET/g" -e "s/@@OWNER_ID@@/$OWNER_ID/g" \n  "$CLOUD_DIR/bucket-policy.json" > "$POLICY_TMP"
+sed -e "s/@@SERVICE_ACCOUNT_ID@@/$SA_FN_ID/g" -e "s/@@BUCKET@@/$BUCKET/g" -e "s/@@OWNER_ID@@/$OWNER_ID/g" \
+  "$CLOUD_DIR/bucket-policy.json" > "$POLICY_TMP"
 yc storage bucket update --name "$BUCKET" --policy-from-file "$POLICY_TMP" >/dev/null
+# Заменяет всю ACL бакета: --grants задаёт её целиком (владелец бакета сохраняет доступ).
+yc storage bucket update --name "$BUCKET" \
+  --grants "grant-type=grant-type-account,grantee-id=$SA_FN_ID,permission=permission-write" >/dev/null
 echo "ACL (запись) и политика заданы: $SA_FUNCTION — только PutObject в leads/*; владелец — список, чтение, удаление."
 
 # ---- функция ----

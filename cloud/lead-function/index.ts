@@ -99,7 +99,8 @@ export function buildKey(receivedAt: Date, id: string): string {
 
 // PUT без SDK: IAM-токен сервисного аккаунта в `Authorization: Bearer` (подтверждено документацией):
 // https://yandex.cloud/ru/docs/storage/api-ref/authentication — «Аутентификация с помощью IAM-токена».
-// Токен функция получает в context.token.access_token; ему нужна роль storage.uploader на бакет.
+// Токен функция получает в context.token.access_token; права ему дают ACL бакета (запись)
+// и политика бакета: только s3:PutObject на leads/* (Н94, cloud/setup.sh).
 async function putLead(
   token: string,
   bucket: string,
