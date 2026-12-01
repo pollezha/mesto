@@ -62,10 +62,12 @@ trap 'rm -f "$POLICY_TMP"' EXIT
 sed -e "s/@@SERVICE_ACCOUNT_ID@@/$SA_FN_ID/g" -e "s/@@BUCKET@@/$BUCKET/g" -e "s/@@OWNER_ID@@/$OWNER_ID/g" \
   "$CLOUD_DIR/bucket-policy.json" > "$POLICY_TMP"
 yc storage bucket update --name "$BUCKET" --policy-from-file "$POLICY_TMP" >/dev/null
-# Заменяет всю ACL бакета: --grants задаёт её целиком (владелец бакета сохраняет доступ).
-yc storage bucket update --name "$BUCKET" \
-  --grants "grant-type=grant-type-account,grantee-id=$SA_FN_ID,permission=permission-write" >/dev/null
-echo "ACL (запись) и политика заданы: $SA_FUNCTION — только PutObject в leads/*; владелец — список, чтение, удаление."
+# Право записи через ACL бакета Object Storage не поддерживает (Unimplemented, проверено 01.12.2026), поэтому
+# сервисному аккаунту функции выдаётся storage.uploader на каталог; каталог выделен под Mesto. Политика бакета
+# всё равно пропускает от функции только s3:PutObject в leads/* (чтение, список, удаление отклоняются).
+yc resource-manager folder add-access-binding "$FOLDER_ID" --role storage.uploader \
+  --subject "serviceAccount:$SA_FN_ID" >/dev/null 2>&1 || true
+echo "Права и политика заданы: $SA_FUNCTION — только PutObject в leads/*; владелец — полный доступ к бакету."
 
 # ---- функция ----
 say "Функция $FUNCTION_NAME"
