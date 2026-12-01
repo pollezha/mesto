@@ -71,12 +71,14 @@ const items = computed(() =>
 
 /* Цвета («Компоненты» → Languages; Figma 4:322 / 4:339 Light, 4:324 / 4:334 Dark) */
 .languages--light {
-  --_languages-color: var(--color-black-a50); /* Alpha/Black 50 — неактивный */
+  /* Н97 — владелец 01.12.2026: неактивный 70 % (кит: Alpha/Black 50; токена Alpha 70 нет). TODO(question): new Н97 */
+  --_languages-color: rgb(32 32 32 / 0.7); /* Black 70, #202020 */
   --_languages-color-active: var(--color-black); /* Achromatic/Black — активный */
 }
 
 .languages--dark {
-  --_languages-color: var(--color-white-a50); /* Alpha/White 50 — неактивный */
+  /* Н97 — владелец 01.12.2026: неактивный 70 % (кит: Alpha/White 50; токена Alpha 70 нет). TODO(question): new Н97 */
+  --_languages-color: rgb(253 253 253 / 0.7); /* White 70, #FDFDFD */
   --_languages-color-active: var(--color-white); /* Achromatic/White — активный */
 }
 
