@@ -114,8 +114,11 @@ describe('POST /api/lead', () => {
       }
       expect(await send(ok)).toEqual({ status: 200 })
       expect(await send({ ...valid, name: 'a'.repeat(101) })).toEqual({ status: 422 })
-      expect(await send({ ...valid, contact: 'b'.repeat(101) })).toEqual({ status: 422 })
-      expect(await send({ ...valid, message: 'c'.repeat(2001) })).toEqual({ status: 422 })
+      // лимит 3 на IP (Н95): остальные запросы — с другого адреса
+      expect(await send({ ...valid, contact: 'b'.repeat(101) }, '1.1.1.2')).toEqual({ status: 422 })
+      expect(await send({ ...valid, message: 'c'.repeat(2001) }, '1.1.1.2')).toEqual({
+        status: 422,
+      })
     })
 
     it('message необязателен', async () => {
@@ -170,11 +173,31 @@ describe('POST /api/lead', () => {
     })
   })
 
-  describe('лимит 10 запросов / 10 минут по IP (Р37)', () => {
-    it('11-й запрос — 429, другой IP не затронут', async () => {
-      for (let i = 0; i < 10; i++) expect(await send(valid, '2.2.2.2')).toEqual({ status: 200 })
+  describe('лимит 3 запроса / 10 минут по IP (Р37, Н95)', () => {
+    it('4-й запрос — 429, другой IP не затронут', async () => {
+      for (let i = 0; i < 3; i++) expect(await send(valid, '2.2.2.2')).toEqual({ status: 200 })
       expect(await send(valid, '2.2.2.2')).toEqual({ status: 429 })
       expect(await send(valid, '3.3.3.3')).toEqual({ status: 200 })
+    })
+
+    it('один IP за час не расходует общий потолок: не больше 18 отправок, другой IP проходит (Н95)', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        const t0 = Date.parse('2026-12-01T10:00:00Z')
+        let ok = 0
+        for (let min = 0; min < 60; min++) {
+          vi.setSystemTime(t0 + min * 60_000)
+          if ((await send(valid, '7.7.7.7')).status === 200) ok++
+        }
+        expect(ok).toBe(18) // 3 за каждое из шести окон по 10 минут
+        expect(sendMail).toHaveBeenCalledTimes(18)
+        expect(sendMail.mock.calls.length).toBeLessThan(SEND_CAP.max)
+        vi.setSystemTime(t0 + 59 * 60_000 + 30_000)
+        expect(await send(valid, '7.7.7.8')).toEqual({ status: 200 })
+        expect(sendMail).toHaveBeenCalledTimes(19)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('считаются и 422, и ловушка', async () => {

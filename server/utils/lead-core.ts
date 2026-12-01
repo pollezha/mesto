@@ -9,7 +9,9 @@ import { serverEnv } from './env'
 // Здесь ничего не сохраняется; в лог не попадают ни поля формы, ни IP, ни тексты ошибок.
 
 export const LEAD_MAX = { name: 100, contact: 100, message: 2000 } as const
-export const RATE_LIMIT = { max: 10, windowMs: 10 * 60 * 1000 } as const
+// Н95 (владелец, 01.12.2026): 3 запроса / 10 минут с IP (было 10, Р37). 10 / 10 мин = 60 в час с одного IP —
+// один бот исчерпал бы общий потолок SEND_CAP; 3 / 10 мин = не больше 18 отправок в час с IP.
+export const RATE_LIMIT = { max: 3, windowMs: 10 * 60 * 1000 } as const
 const SEND_TIMEOUT_MS = 8000
 const MAIL_SUBJECT = 'Заявка с сайта mesto.studio'
 
