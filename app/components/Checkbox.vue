@@ -153,7 +153,7 @@ function inputAttrs() {
 
 /* Фокус с клавиатуры (Р46; ТЗ → «Общие правила» п. 8) */
 .checkbox__input:focus-visible ~ .checkbox__box {
-  outline: 2px solid var(--color-blue-500);
+  outline: 2px solid var(--focus-ring-color, var(--color-blue-500)); /* Н98 */
   outline-offset: 2px;
 }
 

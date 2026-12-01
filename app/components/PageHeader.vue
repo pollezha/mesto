@@ -51,6 +51,8 @@ const { locale } = useI18n()
   --_ph-pad-bottom: 21px; /* Figma 2046:973 @380 */
   --_ph-pad-left: 28px; /* Figma 2046:973 @380 */
 
+  --focus-ring-color: var(--color-white); /* Н98: шапка с тёмной картинкой */
+
   min-height: var(--_ph-min-height);
   border-radius: 0 0 var(--radius-header) var(--radius-header);
   background-image: image-set(

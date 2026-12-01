@@ -122,7 +122,9 @@ p {
 
 /* ---------- Фокус с клавиатуры (Р46; ТЗ → «Общие правила» п. 8) ---------- */
 :focus-visible {
-  outline: 2px solid var(--color-blue-500);
+  /* Н98 — владелец 01.12.2026: на тёмных поверхностях обводка White (контраст ≥ 3:1), компонент задаёт --focus-ring-color; исключение из Р46.
+     TODO(question): new Н98 */
+  outline: 2px solid var(--focus-ring-color, var(--color-blue-500));
   outline-offset: 2px;
 }
 

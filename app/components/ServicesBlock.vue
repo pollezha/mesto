@@ -282,14 +282,14 @@ function toggle() {
 
 /* Обводка фокуса на весь блок (ТЗ → «Общие правила» п. 8: у блоков услуг есть обводка, Р46) */
 .services-block:has(.services-block__toggle:focus-visible) {
-  outline: 2px solid var(--color-blue-500);
+  outline: 2px solid var(--focus-ring-color, var(--color-blue-500)); /* Н98 */
   outline-offset: 2px;
 }
 
 /* Запасной вариант без :has — обводка на самой кнопке-переключателе, 2 px Blue 500 с отступом 2 px */
 @supports not selector(:has(*)) {
   .services-block__toggle:focus-visible {
-    outline: 2px solid var(--color-blue-500);
+    outline: 2px solid var(--focus-ring-color, var(--color-blue-500)); /* Н98 */
     outline-offset: 2px;
   }
 }
