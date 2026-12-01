@@ -12,7 +12,6 @@ export const LEAD_MAX = { name: 100, contact: 100, message: 2000 } as const
 // Н95 (владелец, 01.12.2026): 3 запроса / 10 минут с IP (было 10, Р37). 10 / 10 мин = 60 в час с одного IP —
 // один бот исчерпал бы общий потолок SEND_CAP; 3 / 10 мин = не больше 18 отправок в час с IP.
 export const RATE_LIMIT = { max: 3, windowMs: 10 * 60 * 1000 } as const
-const SEND_TIMEOUT_MS = 8000
 const MAIL_SUBJECT = 'Заявка с сайта mesto.studio'
 
 export interface LeadInput {
@@ -236,10 +235,10 @@ export function formatLead(lead: LeadInput): string {
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
 
 // dns.lookup сам тайм-аута не имеет — ограничиваем тем же сроком, что и SMTP-соединение.
-async function lookupWithTimeout(host: string, family: number) {
+async function lookupWithTimeout(host: string, family: number, timeoutMs: number) {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('dns timeout')), SEND_TIMEOUT_MS)
+    timer = setTimeout(() => reject(new Error('dns timeout')), timeoutMs)
   })
   try {
     return await Promise.race([lookup(host, { family }), timeout])
@@ -248,40 +247,74 @@ async function lookupWithTimeout(host: string, family: number) {
   }
 }
 
+// Н94: повтор только при сетевой ошибке или тайм-аутe. Ошибка авторизации (EAUTH) и ответ 5xx — не повторяются:
+// повтор не поможет и лишь добавит нагрузку. Всё прочее (например «not configured») тоже без повтора.
+const RETRY_CODES = new Set([
+  'ETIMEDOUT',
+  'ECONNECTION',
+  'ESOCKET',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EPIPE',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EDNS',
+])
+
+function isRetryable(err: unknown): boolean {
+  const e = err as { code?: unknown; responseCode?: unknown; message?: unknown } | null
+  if (!e || typeof e !== 'object') return false
+  if (e.code === 'EAUTH') return false
+  if (typeof e.responseCode === 'number' && e.responseCode >= 500) return false
+  return (typeof e.code === 'string' && RETRY_CODES.has(e.code)) || e.message === 'dns timeout'
+}
+
 export async function sendMail(lead: LeadInput, text: string): Promise<void> {
   const env = serverEnv()
   if (!env.smtpHost || !env.mailFrom || !env.mailTo) throw new Error('not configured')
   const secure = env.smtpSecure === 'true' || env.smtpSecure === '1'
-  // TODO(question): new Н84 — хостинг закрывает исходящие 25/465/587 по IPv4; SMTP_FAMILY=6 шлёт по IPv6.
-  // У nodemailer 10 штатной опции семейства нет: он резолвит A и AAAA вместе и подключается сначала
-  // по IPv6, потом по IPv4 (если у контейнера есть IPv6-интерфейс). SMTP_FAMILY делает выбор
-  // предсказуемым и не зависящим от этой логики: адрес резолвим сами, имя для проверки сертификата
-  // (SNI) остаётся SMTP_HOST. Ошибка или тайм-аут резолва уходят в общий catch: 502 и «[lead] smtp failed».
-  let host = env.smtpHost
-  let tls: { servername: string } | undefined
-  if (env.smtpFamily) {
-    host = (await lookupWithTimeout(env.smtpHost, env.smtpFamily)).address
-    tls = { servername: env.smtpHost }
-  }
-  // SMTP-клиент nodemailer — решение владельца от 23.11.2026 (Н44)
-  const transport = nodemailer.createTransport({
-    host,
-    ...(tls ? { tls } : {}),
-    port: Number(env.smtpPort) || (secure ? 465 : 587),
-    secure,
-    auth: env.smtpUser ? { user: env.smtpUser, pass: env.smtpPass } : undefined,
-    connectionTimeout: SEND_TIMEOUT_MS,
-    greetingTimeout: SEND_TIMEOUT_MS,
-    socketTimeout: SEND_TIMEOUT_MS,
-  })
+  const timeout = env.smtpTimeoutMs
   const contact = lead.contact.trim()
-  await transport.sendMail({
-    from: env.mailFrom,
-    to: env.mailTo,
-    subject: MAIL_SUBJECT,
-    text,
-    ...(EMAIL_RE.test(contact) ? { replyTo: contact } : {}),
-  })
+  // Н94: Gmail из облака иногда принимает соединение медленно (1 из 3 висит до тайм-аута). SMTP_TIMEOUT_MS
+  // и SMTP_RETRIES задаются переменными; по умолчанию (8000 мс, 0 повторов) поведение прежнее.
+  // Каждая попытка — новое соединение. В лог — только фиксированная строка, без текста ошибки и данных.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      // TODO(question): new Н84 — хостинг закрывает исходящие 25/465/587 по IPv4; SMTP_FAMILY=6 шлёт по IPv6.
+      // У nodemailer 10 штатной опции семейства нет: он резолвит A и AAAA вместе и подключается сначала
+      // по IPv6, потом по IPv4 (если у контейнера есть IPv6-интерфейс). SMTP_FAMILY делает выбор
+      // предсказуемым и не зависящим от этой логики: адрес резолвим сами, имя для проверки сертификата
+      // (SNI) остаётся SMTP_HOST. Ошибка или тайм-аут резолва уходят в общий catch: 502 и «[lead] smtp failed».
+      let host = env.smtpHost
+      let tls: { servername: string } | undefined
+      if (env.smtpFamily) {
+        host = (await lookupWithTimeout(env.smtpHost, env.smtpFamily, timeout)).address
+        tls = { servername: env.smtpHost }
+      }
+      // SMTP-клиент nodemailer — решение владельца от 23.11.2026 (Н44)
+      const transport = nodemailer.createTransport({
+        host,
+        ...(tls ? { tls } : {}),
+        port: Number(env.smtpPort) || (secure ? 465 : 587),
+        secure,
+        auth: env.smtpUser ? { user: env.smtpUser, pass: env.smtpPass } : undefined,
+        connectionTimeout: timeout,
+        greetingTimeout: timeout,
+        socketTimeout: timeout,
+      })
+      await transport.sendMail({
+        from: env.mailFrom,
+        to: env.mailTo,
+        subject: MAIL_SUBJECT,
+        text,
+        ...(EMAIL_RE.test(contact) ? { replyTo: contact } : {}),
+      })
+      return
+    } catch (err) {
+      if (attempt >= env.smtpRetries || !isRetryable(err)) throw err
+      console.warn('[lead] smtp retry')
+    }
+  }
 }
 
 // Проверки до отправки: лимит → тип → ловушка → валидация → потолок писем. Порядок: считаются все запросы (Р37).

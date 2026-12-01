@@ -52,7 +52,8 @@ let logSpy: any
 let warnSpy: any
 
 function setEnv(env: Record<string, string>) {
-  for (const k of [...Object.keys(ENV), 'SMTP_FAMILY']) Reflect.deleteProperty(process.env, k)
+  for (const k of [...Object.keys(ENV), 'SMTP_FAMILY', 'SMTP_TIMEOUT_MS', 'SMTP_RETRIES'])
+    Reflect.deleteProperty(process.env, k)
   Object.assign(process.env, env)
 }
 
@@ -403,6 +404,82 @@ describe('POST /api/lead', () => {
     it('SMTP падает — 502', async () => {
       sendMail.mockRejectedValue(new Error('smtp down'))
       expect(await send(valid)).toEqual({ status: 502 })
+    })
+
+    describe('SMTP_TIMEOUT_MS и SMTP_RETRIES (Н94)', () => {
+      const withEnv = (extra: Record<string, string>) => setEnv({ ...ENV, ...extra })
+      const err = (code: string, extra: Record<string, unknown> = {}) =>
+        Object.assign(new Error('x'), { code, ...extra })
+
+      it('по умолчанию: тайм-аут 8000, повторов нет — один сбой даёт 502', async () => {
+        sendMail.mockRejectedValue(err('ETIMEDOUT'))
+        expect(await send(valid)).toEqual({ status: 502 })
+        expect(sendMail).toHaveBeenCalledTimes(1)
+        expect(createTransport.mock.calls[0]![0]).toMatchObject({
+          connectionTimeout: 8000,
+          greetingTimeout: 8000,
+          socketTimeout: 8000,
+        })
+      })
+
+      it('SMTP_TIMEOUT_MS меняет тайм-ауты; мусор — значение по умолчанию', async () => {
+        withEnv({ SMTP_TIMEOUT_MS: '10000' })
+        await send(valid)
+        expect(createTransport.mock.calls[0]![0]).toMatchObject({ socketTimeout: 10000 })
+        createTransport.mockClear()
+        sendMail.mockClear()
+        withEnv({ SMTP_TIMEOUT_MS: 'abc', SMTP_RETRIES: '-1' })
+        sendMail.mockRejectedValue(err('ETIMEDOUT'))
+        await send(valid, '2.2.2.2')
+        expect(createTransport.mock.calls[0]![0]).toMatchObject({ socketTimeout: 8000 })
+        expect(sendMail).toHaveBeenCalledTimes(1)
+      })
+
+      it('SMTP_RETRIES=1: после тайм-аута письмо уходит со второй попытки, новым соединением', async () => {
+        withEnv({ SMTP_RETRIES: '1' })
+        sendMail.mockRejectedValueOnce(err('ETIMEDOUT')).mockResolvedValueOnce({})
+        expect(await send(valid)).toEqual({ status: 200 })
+        expect(sendMail).toHaveBeenCalledTimes(2)
+        expect(createTransport).toHaveBeenCalledTimes(2)
+        expect(warnSpy).toHaveBeenCalledWith('[lead] smtp retry')
+        expect(errSpy).not.toHaveBeenCalled()
+      })
+
+      it('SMTP_RETRIES=1: два сбоя подряд — 502, попыток ровно две', async () => {
+        withEnv({ SMTP_RETRIES: '1' })
+        sendMail.mockRejectedValue(err('ECONNRESET'))
+        expect(await send(valid)).toEqual({ status: 502 })
+        expect(sendMail).toHaveBeenCalledTimes(2)
+      })
+
+      it('EAUTH и ответ 5xx не повторяются', async () => {
+        withEnv({ SMTP_RETRIES: '2' })
+        sendMail.mockRejectedValue(err('EAUTH'))
+        expect(await send(valid)).toEqual({ status: 502 })
+        expect(sendMail).toHaveBeenCalledTimes(1)
+        sendMail.mockClear().mockRejectedValue(err('EENVELOPE', { responseCode: 550 }))
+        expect(await send(valid, '3.3.3.3')).toEqual({ status: 502 })
+        expect(sendMail).toHaveBeenCalledTimes(1)
+      })
+
+      it('тайм-аут DNS (SMTP_FAMILY) тоже повторяется', async () => {
+        withEnv({ SMTP_FAMILY: '4', SMTP_RETRIES: '1' })
+        dnsLookup
+          .mockRejectedValueOnce(new Error('dns timeout'))
+          .mockResolvedValueOnce({ address: '142.250.0.1', family: 4 })
+        expect(await send(valid)).toEqual({ status: 200 })
+        expect(dnsLookup).toHaveBeenCalledTimes(2)
+      })
+
+      it('в логах нет текста ошибки и данных', async () => {
+        withEnv({ SMTP_RETRIES: '1' })
+        sendMail.mockRejectedValue(
+          Object.assign(new Error('anna@example.com'), { code: 'ETIMEDOUT' }),
+        )
+        await send(valid)
+        const logged = JSON.stringify([...warnSpy.mock.calls, ...errSpy.mock.calls])
+        expect(logged).not.toContain('anna@example.com')
+      })
     })
 
     describe('SMTP_FAMILY (Н84)', () => {
