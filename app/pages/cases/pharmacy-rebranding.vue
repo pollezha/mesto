@@ -173,6 +173,18 @@ const blocks = computed(() =>
     padding-inline: var(--_cm-pad);
   }
 
+  /* Н101 — затемнение под полосой Menu: Black 50 (до 60 % высоты) → прозрачный сверху вниз, контраст на светлой обложке: активный язык и логотип ≈ 5,5–6:1, неактивный (White 70 %) ≈ 3,8:1 — до 4,5:1 не хватает, решает владелец.
+     Обложка — картинка (Р27), файл не меняется; слой лежит под буквами внутри контекста полосы.
+     TODO(question): new Н101 — подтвердить дизайнеру */
+  .case__menu::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: '';
+    background: linear-gradient(to bottom, var(--color-black-a50) 60%, transparent);
+    pointer-events: none;
+  }
+
   .case__menu-logo {
     width: var(--_cm-logo-w);
   }
