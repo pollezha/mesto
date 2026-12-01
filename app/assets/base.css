@@ -107,10 +107,13 @@ h6 {
   margin: 0;
   font-size: inherit;
   font-weight: inherit;
+  /* Н99 — владелец 01.12.2026: без «висячих» слов в последней строке. TODO(question): new Н99 */
+  text-wrap: balance;
 }
 
 p {
   margin: 0;
+  text-wrap: pretty; /* Н99 */
 }
 
 /* ---------- Контейнер (Р24): шире 1920 — контент 1920 по центру, фон секции тянется ---------- */
