@@ -384,8 +384,28 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     gap: var(--_hm-cases-gap); /* кейсы 2–4 — как во фрейме, 29 @768 (2064:1543), на ≥ 1024 тот же шаг --space-48 */
   }
 
+  /* Н100 — владелец 01.12.2026: hero ниже окна на (поле раздела + подпись + зазор + край карточки), чтобы внизу первого экрана
+     были подпись «01 Проекты» и верхний край кейса 1; надпись по-прежнему по центру hero. Край — токен --space-280 на 1024
+     (≈ 146 px на экране после zoom 0,8) и --space-200 с 1280 (≈ 120 / 128 / 160 px), по аналогии с телефоном (≈ 130 px),
+     подтвердить дизайнеру. Н50: единицы окна делим на --site-zoom. TODO(question): new Н100 */
+  .home {
+    --_hm-peek: var(--space-280);
+  }
+
   .home .home__hero :deep(.hero-gif) {
+    height: calc(
+      100vh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) - var(--_hm-peek)
+    );
+    height: calc(
+      100svh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) - var(--_hm-peek)
+    );
     min-height: min-content;
+  }
+}
+
+@media (min-width: 1280px) {
+  .home {
+    --_hm-peek: var(--space-200); /* Н100 */
   }
 }
 
