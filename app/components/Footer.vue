@@ -138,9 +138,8 @@ const documents = computed(() =>
 
   width: 100%;
   overflow: hidden;
-  /* Н57 — владелец 24.11.2026: под футером нет серого фона.
-     Н90 — владелец 30.11.2026: вордмарк целиком, упирается в низ; viewport-fit не cover → safe-area-inset-bottom = 0,
-     поле не нужно */
+  /* Н57 — владелец 24.11.2026: под футером нет серого фона; нижнее поле учитывает вырез/панель iOS */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background-color: var(--color-white); /* Achromatic/White */
   border-start-start-radius: var(--radius-64); /* 40 @380 … 64 @1920 */
   border-start-end-radius: var(--radius-64);
@@ -161,12 +160,12 @@ const documents = computed(() =>
 }
 
 .footer__layout {
-  /* Н90 — владелец 30.11.2026: на телефоне две равные колонки (половины контентной области), шире зазор.
-     Зазор --space-72 (48 @380; --space-48/60 на 380 = 10): сетка 1fr 1fr, вторая колонка — ровно с середины */
+  /* Н90 — владелец 01.12.2026: контакты по содержимому, документы — остаток, зазор ~36 (--space-36 × 1.5 = 24 × 1.5 @380);
+     до этого 1fr 1fr + 48 (30.11) — документы в 3–4 строки; 24 (24.11) — «каша» */
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto 1fr;
   align-items: start;
-  column-gap: var(--space-72); /* TODO(question): new Н90 — на 360 RU «Согласие на обработку…» в 4 строки */
+  column-gap: calc(var(--space-36) * 1.5);
   padding: var(--_footer-py) var(--_footer-px) 0; /* < 768: низ — зазор inner (Н57) */
 }
 
@@ -250,8 +249,7 @@ const documents = computed(() =>
   position: relative;
   overflow: hidden;
   margin-inline: var(--_footer-px);
-  /* Н90 — владелец 30.11.2026: вордмарк целиком, упирается в низ: нижнего поля нет */
-  margin-bottom: 0;
+  /* Н90 — владелец 01.12.2026: вордмарк вплотную к низу страницы, без нижнего поля */
 }
 
 .footer__mark::before {
