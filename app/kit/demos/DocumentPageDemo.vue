@@ -3,11 +3,46 @@
 // название footer.consent на обеих локалях (как в PageHeaderDemo, Н80); 404 — notFound.*. Служебный файл /__kit, на сайт не попадает.
 import DocumentPage from '~/components/DocumentPage.vue'
 
-const props = withDefaults(defineProps<{ kind?: 'document' | 'document-long' | 'not-found' }>(), {
+const props = withDefaults(defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'not-found' }>(), {
   kind: 'document',
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+// Демо-тексты структурированного документа (Н102): только для песочницы, не контент сайта.
+const ru = locale.value === 'ru'
+const sections = [
+  {
+    blocks: [
+      {
+        type: 'p' as const,
+        text: ru
+          ? 'Настоящий документ описывает порядок обработки данных. Связаться с оператором: hello@mesto.studio, https://mesto.studio/privacy/very/long/path/without/breaks.'
+          : 'This document describes how data is processed. Contact the operator: hello@mesto.studio, https://mesto.studio/privacy/very/long/path/without/breaks.',
+      },
+    ],
+  },
+  {
+    heading: ru ? '1. Какие данные мы собираем' : '1. What data we collect',
+    blocks: [
+      { type: 'p' as const, text: ru ? 'Мы обрабатываем:' : 'We process:' },
+      {
+        type: 'ul' as const,
+        items: ru ? ['имя', 'адрес электронной почты', 'текст обращения'] : ['name', 'email address', 'message text'],
+      },
+    ],
+  },
+  {
+    heading: ru ? '2. Порядок обработки' : '2. Processing order',
+    blocks: [
+      {
+        type: 'ol' as const,
+        items: ru ? ['получение данных', 'передача оператору', 'удаление по запросу'] : ['receiving data', 'passing to the operator', 'deletion on request'],
+      },
+      { type: 'p' as const, text: ru ? 'Остальное — по запросу.' : 'The rest is on request.' },
+    ],
+  },
+]
 
 const title = computed(() => {
   if (props.kind === 'not-found') return t('notFound.title')
@@ -27,5 +62,12 @@ const title = computed(() => {
   >
     {{ t('notFound.text') }}
   </DocumentPage>
+  <DocumentPage
+    v-else-if="kind === 'structured'"
+    static-nav
+    :title="t('footer.privacy')"
+    :edition="ru ? 'Редакция от 01.12.2026' : 'Version of 1 December 2026'"
+    :sections="sections"
+  />
   <DocumentPage v-else static-nav :title="title" />
 </template>

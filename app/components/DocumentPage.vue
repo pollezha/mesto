@@ -12,11 +12,23 @@
 // Текст и кнопка: на 1920 и 380 — как во фреймах (x = 60 и x = 10), на 1440…768 — по левому краю заголовка
 // Page header (42/40/34/32) — ТЗ → «Документы и 404».
 // Вертикальные отступы — px как на фрейме 1920 для ≥ 1024 и как на 380 для < 1024.
+// Структурированный документ (Н102): sections → h2 + p/ul/ol. Стилей заголовков разделов и списков в Figma нет,
+// собрано на токенах «временно до В25»; слот по умолчанию (404) имеет приоритет над sections.
 // TODO(question): В25 — оба шаблона ждут проверки дизайнером; пока как во фреймах Figma.
+
+export type DocBlock =
+  | { type: 'p'; text: string }
+  | { type: 'ul'; items: string[] }
+  | { type: 'ol'; items: string[] }
+export type DocSection = { heading?: string; blocks: DocBlock[] }
 
 defineProps<{
   /** Заголовок Page header (h1). */
   title: string
+  /** Строка редакции под заголовком («Редакция от 01.12.2026»). */
+  edition?: string
+  /** Структурированный документ (Н102); секция без heading — вступление. Без sections — заглушка (Р19). */
+  sections?: DocSection[]
   /** Текст кнопки Primary (404). */
   buttonText?: string
   /** Ссылка кнопки (локализуется). */
@@ -33,7 +45,29 @@ defineProps<{
       <PageHeader :title="title" />
       <section class="document-page__body">
         <div class="document-page__text">
-          <slot>{{ $t('document.placeholder') }}</slot>
+          <slot>
+            <template v-if="sections?.length">
+              <p v-if="edition" class="document-page__edition">{{ edition }}</p>
+              <section
+                v-for="(section, si) in sections"
+                :key="si"
+                class="document-page__section"
+              >
+                <!-- Н102, временно до В25: h2 на --fs-h5/--lh-h5, вес medium -->
+                <h2 v-if="section.heading" class="document-page__heading">{{ section.heading }}</h2>
+                <template v-for="(block, bi) in section.blocks" :key="bi">
+                  <p v-if="block.type === 'p'" class="document-page__p">{{ block.text }}</p>
+                  <ul v-else-if="block.type === 'ul'" class="document-page__list">
+                    <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
+                  </ul>
+                  <ol v-else class="document-page__list">
+                    <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
+                  </ol>
+                </template>
+              </section>
+            </template>
+            <template v-else>{{ $t('document.placeholder') }}</template>
+          </slot>
         </div>
         <div v-if="$slots.action || (buttonText && buttonTo)" class="document-page__action">
           <slot name="action">
@@ -75,6 +109,47 @@ defineProps<{
   font-size: var(--fs-txt-3);
   line-height: var(--lh-txt-3);
   font-weight: var(--fw-regular);
+}
+
+/* Н102, временно до В25: интервалы и стили собраны на токенах, без новых значений */
+.document-page__edition {
+  margin: 0 0 var(--space-40);
+  color: var(--color-gray-700);
+  font-size: var(--fs-txt-4);
+  line-height: var(--lh-txt-4);
+}
+
+.document-page__section + .document-page__section {
+  margin-top: var(--space-40);
+}
+
+.document-page__heading {
+  margin: 0 0 var(--space-16);
+  font-size: var(--fs-h5);
+  line-height: var(--lh-h5);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+
+.document-page__p,
+.document-page__list {
+  margin: 0;
+  overflow-wrap: anywhere; /* длинные адреса, URL, e-mail — без горизонтальной прокрутки */
+}
+
+.document-page__p + .document-page__p,
+.document-page__p + .document-page__list,
+.document-page__list + .document-page__p,
+.document-page__list + .document-page__list {
+  margin-top: var(--space-12);
+}
+
+.document-page__list {
+  padding-inline-start: var(--space-36); /* место под маркер «10.» на всех ширинах */
+}
+
+.document-page__list li + li {
+  margin-top: var(--space-8);
 }
 
 .document-page__action {

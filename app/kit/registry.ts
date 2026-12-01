@@ -560,6 +560,7 @@ export const kit: KitEntry[] = [
     variants: [
       { label: 'Document', props: { kind: 'document' } },
       { label: 'Document · long title', props: { kind: 'document-long' } },
+      { label: 'Document · structured', props: { kind: 'structured' } },
       { label: '404', props: { kind: 'not-found' } },
     ],
   },
