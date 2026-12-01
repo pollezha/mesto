@@ -114,7 +114,7 @@ function paintLetters(on: boolean): boolean {
       const tk = toks[i]
       if (tk) {
         tk.style.color =
-          pct === 0 ? '' : `color-mix(in srgb, var(--color-black) ${pct}%, var(--color-gray-500))`
+          pct === 0 ? '' : `color-mix(in srgb, var(--color-black) ${pct}%, var(--color-gray-700))` // TODO(question): new Н96 — основа Gray 700, как цвет покоя в CSS
       }
     }
   }
@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
 
 .hero-gif__line {
   margin: 0;
-  color: var(--color-gray-500);
+  color: var(--color-gray-700); /* TODO(question): new Н96 — владелец 01.12.2026: покой Gray 700 (было Gray 500, контраст 2,1:1); подсветка ведёт к Black */
   /* Н50 — владелец 24.11.2026: надпись hero без уменьшения (кегль и интервал в окне = как во фрейме) */
   font-size: calc(var(--fs-h3) / var(--site-zoom));
   font-weight: var(--fw-medium);
