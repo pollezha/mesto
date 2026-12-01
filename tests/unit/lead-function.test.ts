@@ -71,7 +71,7 @@ afterEach(() => {
 })
 
 describe('cloud/lead-function: origin', () => {
-  it('чужой Origin — 403 и расходует лимит (Н94): после 10 запросов — 429, в том числе для своего Origin', async () => {
+  it('чужой Origin — 403 и расходует лимит (Н94): после RATE_LIMIT.max запросов — 429, в том числе для своего Origin', async () => {
     for (let i = 0; i < RATE_LIMIT.max; i++) {
       const r = await handler(ev({ headers: { Origin: 'https://evil.test' } }), ctx)
       expect(r.statusCode).toBe(403)
@@ -132,7 +132,7 @@ describe('cloud/lead-function: проверки', () => {
     expect((await handler(ev({ body, isBase64Encoded: true }), ctx)).statusCode).toBe(200)
   })
 
-  it('лимит Р37: 11-я заявка с одного IP — 429; другой IP не затронут', async () => {
+  it('лимит Р37 (Н95: 3 за 10 минут): заявка сверх RATE_LIMIT.max с одного IP — 429; другой IP не затронут', async () => {
     for (let i = 0; i < RATE_LIMIT.max; i++) {
       expect((await handler(ev(), ctx)).statusCode).toBe(200)
     }
@@ -188,6 +188,18 @@ describe('cloud/lead-function: запись и письмо', () => {
     expect(mail.text).toContain('Согласие на обработку персональных данных: да')
     expect(mail.text).not.toContain(IP)
     expect(errSpy).not.toHaveBeenCalled()
+  })
+
+  it('переводы строк в name, contact и page склеиваются и в записи, и в письме; в message остаются (Н95)', async () => {
+    const nlr = 'x\r\n\u2028\u2029y'
+    await handler(
+      ev({}, { ...valid, name: nlr, contact: 'a@b.c\n\nz', message: 'a\r\nb\nc', page: '/p\nq' }),
+      ctx,
+    )
+    const stored = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(stored).toMatchObject({ name: 'x y', contact: 'a@b.c z', page: '/p q' })
+    expect(stored.message).toBe('a\r\nb\nc')
+    expect(sendMail.mock.calls[0]![0].text).toContain('Имя: x y\nКонтакт: a@b.c z')
   })
 
   it('EN: newsletter не сохраняется как true', async () => {
