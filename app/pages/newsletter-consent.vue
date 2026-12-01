@@ -6,8 +6,9 @@ usePageSeo({
   title: t('meta.document.title', { name: t('footer.newsletter') }),
   alternates: false,
 })
+const doc = useLegalDoc('newsletter')
 </script>
 
 <template>
-  <DocumentPage :title="$t('footer.newsletter')" />
+  <DocumentPage :title="$t('footer.newsletter')" :edition="doc.edition" :sections="doc.sections" />
 </template>

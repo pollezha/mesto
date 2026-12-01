@@ -39,12 +39,20 @@ const SHORT_WORDS =
 
 describe('locales', () => {
   it('наборы ключей RU и EN совпадают, кроме RU-только', () => {
-    const ruKeys = Object.keys(flatRu).filter((k) => !RU_ONLY.includes(k))
-    expect(ruKeys.sort()).toEqual(Object.keys(flatEn).sort())
+    // legal.* — тексты документов (Н102): структура RU и EN разная, сверяем отдельно ниже.
+    const notLegal = (k: string) => !k.startsWith('legal.')
+    const ruKeys = Object.keys(flatRu).filter((k) => !RU_ONLY.includes(k) && notLegal(k))
+    expect(ruKeys.sort()).toEqual(Object.keys(flatEn).filter(notLegal).sort())
     for (const k of RU_ONLY) {
       expect(Object.keys(flatRu)).toContain(k)
       expect(Object.keys(flatEn)).not.toContain(k)
     }
+  })
+
+  it('юридические документы: privacy и consent — в RU и EN, newsletter — только RU (Н102, Н80)', () => {
+    const legal = (o: unknown) => Object.keys((o as { legal: object }).legal).sort()
+    expect(legal(ru)).toEqual(['consent', 'newsletter', 'privacy'])
+    expect(legal(en)).toEqual(['consent', 'privacy'])
   })
 
   it('каждое сообщение компилируется без ошибок', () => {

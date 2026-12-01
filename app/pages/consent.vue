@@ -6,8 +6,9 @@ usePageSeo({
   title: t('meta.document.title', { name: t('footer.consent') }),
   alternates: true,
 })
+const doc = useLegalDoc('consent')
 </script>
 
 <template>
-  <DocumentPage :title="$t('footer.consent')" />
+  <DocumentPage :title="$t('footer.consent')" :edition="doc.edition" :sections="doc.sections" />
 </template>

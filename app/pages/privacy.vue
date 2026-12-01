@@ -5,8 +5,9 @@ usePageSeo({
   title: t('meta.document.title', { name: t('footer.privacy') }),
   alternates: true,
 })
+const doc = useLegalDoc('privacy')
 </script>
 
 <template>
-  <DocumentPage :title="$t('footer.privacy')" />
+  <DocumentPage :title="$t('footer.privacy')" :edition="doc.edition" :sections="doc.sections" />
 </template>

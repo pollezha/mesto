@@ -297,5 +297,167 @@
     "notFound": {
       "title": "Page not found — MESTO"
     }
+  },
+  "legal": {
+    "privacy": {
+      "edition": "Version of 1 December 2026",
+      "sections": [
+        {
+          "heading": "Who we are",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "1.1. This Policy explains how Aleksandra Vyacheslavovna Polezhaeva, individual entrepreneur (the \"Operator\"), processes and protects personal data of visitors to https://mesto.studio (the \"Website\")."
+            },
+            {
+              "type": "p",
+              "text": "1.2. Operator details:"
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Individual Entrepreneur Aleksandra Vyacheslavovna Polezhaeva;",
+                "Taxpayer ID (INN) 590320619810;",
+                "Registration number (OGRNIP) 326595800149442;",
+                "Perm, Russia;",
+                "contact for personal data requests: hello{'@'}mesto.studio."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "1.3. The Policy is based on Russian Federal Law No. 152-FZ \"On Personal Data\" of 27.07.2006."
+            }
+          ]
+        },
+        {
+          "heading": "What data we process and why",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "2.1. Handling your request. When you submit the contact form, we receive your name, your email or Telegram username, the project details you choose to share, the language version and the page the form was sent from. We use this data only to review your request, contact you and prepare a proposal. Before submitting the form, you give a separate consent to this processing by ticking the checkbox (see the Consent to Personal Data Processing, https://mesto.studio/en/consent). We keep this data for up to 3 years after you submit the request or after our last communication, or until you withdraw your consent."
+            },
+            {
+              "type": "p",
+              "text": "2.2. Website analytics (only if you click \"Accept\" in the cookie banner). Cookies and browser identifiers, IP address, device, browser and OS details, approximate location, pages viewed, referral source and actions on the Website are processed by Yandex Metrica (YANDEX LLC, Russia). We use these statistics in aggregated form and do not use them to identify you. Session recording (Yandex Webvisor) is not used."
+            },
+            {
+              "type": "p",
+              "text": "2.3. Protecting the form from spam. The sender's IP address is used only in the memory of our request-handling service to limit the number of submissions; it is not stored anywhere and is deleted automatically. Visitors' IP addresses are not recorded in the Website server logs."
+            },
+            {
+              "type": "p",
+              "text": "2.4. We do not process special categories of personal data or biometric data, and we make no decisions about you based solely on automated processing. Please do not include unnecessary personal data about yourself or other people in the project description."
+            }
+          ]
+        },
+        {
+          "heading": "How we handle your data",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "3.1. The form sends your request directly to our request-handling service on the Yandex Cloud platform in Russia. The service stores the request in Yandex Cloud storage in Russia and sends a copy by email to our working mailbox hello{'@'}mesto.studio with Google LLC (USA). Stored requests are deleted automatically after 3 years."
+            },
+            {
+              "type": "p",
+              "text": "3.2. We do not sell or publish personal data. Access is limited to those we need to achieve the purposes above, who process it on our behalf: Yandex.Cloud LLC (the cloud platform where requests are received and stored), YANDEX LLC (Yandex Metrica, if you accepted analytics cookies) and Google LLC (our working mailbox). We disclose data to public authorities only where required by law."
+            },
+            {
+              "type": "p",
+              "text": "3.3. The Website server (hosting provider CGI GLOBAL LIMITED, HostVDS, server in Finland) only serves the Website pages. Form data does not pass through it, and visitors' IP addresses are not recorded in its logs."
+            }
+          ]
+        },
+        {
+          "heading": "Cookies",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "4.1. The mesto_consent cookie stores your choice in the cookie banner (\"Accept\" or \"Decline\") for 12 months, so the banner does not reappear on every visit."
+            },
+            {
+              "type": "p",
+              "text": "4.2. Yandex Metrica cookies are set only after you click \"Accept\". If you click \"Decline\", the analytics script is not loaded."
+            },
+            {
+              "type": "p",
+              "text": "4.3. You can change your choice at any time via the \"Cookie settings\" link at the bottom of any page, or delete and block cookies in your browser settings."
+            }
+          ]
+        },
+        {
+          "heading": "Your rights",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "5.1. You may request information about how your data is processed; ask us to correct, block or delete it; withdraw your consent; and lodge a complaint with Roskomnadzor (the Russian data protection authority) or a court."
+            },
+            {
+              "type": "p",
+              "text": "5.2. Send requests to hello{'@'}mesto.studio and include the name and contact you left in the form, so we can find your data. We reply within 10 working days. This period may be extended by 5 working days, in which case we will tell you why. If you withdraw your consent, we stop processing and delete your data within 30 days unless the law requires otherwise."
+            }
+          ]
+        },
+        {
+          "heading": "Security",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "We take legal, organisational and technical measures to protect your data from unauthorised access, alteration, disclosure and destruction. Connections to the Website and to the request-handling service are encrypted (HTTPS), request storage is closed to public access, and access to it and to our mailbox is protected and restricted."
+            }
+          ]
+        },
+        {
+          "heading": "Changes",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "We may update this Policy. The new version takes effect when it is published on the Website unless stated otherwise. The Russian version of the Policy (https://mesto.studio/privacy) prevails in case of any discrepancy. Questions: hello{'@'}mesto.studio."
+            }
+          ]
+        },
+        {
+          "heading": "If you are in the EU or the UK",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "8.1. Legal bases: your consent (Art. 6(1)(a) GDPR) for handling your request and for analytics cookies; our legitimate interest in protecting the form from spam (Art. 6(1)(f) GDPR)."
+            },
+            {
+              "type": "p",
+              "text": "8.2. In addition to the rights in section 5, you may object to processing based on legitimate interest, ask us to restrict processing, receive your data in a portable format, and lodge a complaint with the data protection authority in the country where you live or work."
+            },
+            {
+              "type": "p",
+              "text": "8.3. Your data is transferred outside the EU/UK to Russia (Yandex Cloud) and the USA (a copy with Google LLC). We transfer the data you send through the form because it is necessary to respond to your request before entering into a contract (Art. 49(1)(b) GDPR)."
+            }
+          ]
+        }
+      ]
+    },
+    "consent": {
+      "edition": "Version of 1 December 2026",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "p",
+              "text": "By ticking the «I have read the Privacy Policy and give my consent to the processing of my personal data» checkbox and submitting the form on https://mesto.studio, I freely, of my own will and in my own interest, give my consent to Aleksandra Vyacheslavovna Polezhaeva, individual entrepreneur (Taxpayer ID (INN) 590320619810, OGRNIP 326595800149442, Perm, Russia; the \"Operator\"), to process my personal data on the following terms."
+            },
+            {
+              "type": "ol",
+              "items": [
+                "Data: my name; my email address or Telegram username; the information I provided in the project description.",
+                "Purpose: reviewing my request, contacting me to discuss the project, preparing and sending me a cooperation proposal.",
+                "Actions: collection, recording, systematisation, accumulation, storage, clarification, retrieval, use, transfer (provision, access), blocking, deletion and destruction, with or without automation.",
+                "Storage and transfer: my data is stored on the Yandex Cloud platform in Russia. I agree that a copy of my data is sent to the Operator's working mailbox with Google LLC (USA), meaning it is transferred abroad, including to a country that does not ensure adequate protection of personal data subjects' rights. Persons processing my data on the Operator's behalf: Yandex.Cloud LLC (16 Lva Tolstogo St., Moscow 119021, Russia); Google LLC (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA). My data will not be disclosed to the general public.",
+                "Term: this consent is valid until the purpose of processing is achieved, but for no longer than 3 years after I submit the request or after my last communication with the Operator, or until I withdraw it.",
+                "Withdrawal: I may withdraw my consent at any time by emailing hello{'@'}mesto.studio. The Operator will then stop processing and destroy my data within 30 days unless the law requires otherwise.",
+                "I have read the Privacy Policy (https://mesto.studio/en/privacy), including my rights as a personal data subject."
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }
