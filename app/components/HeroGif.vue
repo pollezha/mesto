@@ -387,6 +387,7 @@ onBeforeUnmount(() => {
   font-weight: var(--fw-medium);
   line-height: calc(var(--lh-h3) / var(--site-zoom));
   text-align: center;
+  text-wrap: wrap; /* Н99: исключение из balance — перенос по двоеточию как в Figma 2092:3801. TODO(question): new Н99 */
 }
 
 /* Н55: цвет буквы ставит скрипт (color-mix по близости к гифу); transition — как было в режиме letters до выбора */
