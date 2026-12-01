@@ -183,6 +183,10 @@ export function takeRateLimit(rawIp: string, now = Date.now()): boolean {
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
 
+// Н95: в однострочных полях перевод строки склеивается в пробел — иначе в письме можно подделать строки
+// («Имя: x\nКонтакт: …»). CR, LF, VT, FF, NEL, U+2028, U+2029; серия подряд — один пробел.
+const oneLine = (s: string) => s.replace(/[\n\r\v\f\u0085\u2028\u2029]+/g, ' ')
+
 // null — данные не прошли проверку (422). Формат контакта не проверяется (Р34).
 export function validateLead(body: unknown): LeadInput | null {
   if (!body || typeof body !== 'object') return null
@@ -200,14 +204,15 @@ export function validateLead(body: unknown): LeadInput | null {
   // Н80 — владелец 27.11.2026: согласие обязательно и на EN (без consent: true — 422).
   if (!consent) return null
   return {
-    name: b.name,
-    contact: b.contact,
+    // длины проверены выше по тому, что прислал посетитель
+    name: oneLine(b.name),
+    contact: oneLine(b.contact),
     message,
     consent,
     // Рассылки на EN нет (ТЗ «Форма»): пришедший newsletter игнорируется
     newsletter: b.locale === 'ru' && flag(b.newsletter),
     locale: b.locale,
-    page: isStr(b.page) && b.page.startsWith('/') ? b.page.slice(0, 200) : '—',
+    page: isStr(b.page) && b.page.startsWith('/') ? oneLine(b.page.slice(0, 200)) : '—',
   }
 }
 

@@ -547,6 +547,34 @@ describe('POST /api/lead', () => {
       expect(mailText().endsWith('Страница: —')).toBe(true)
     })
 
+    it('переводы строк в name, contact и page склеиваются в пробел — строки письма не подделать (Н95)', async () => {
+      await send({
+        ...valid,
+        name: 'Анна\r\nКонтакт: fake@x.y\u2028\u2029Язык: EN',
+        contact: 'a@b.c\n\n\u0085x\v\fy',
+        page: '/a\nСтраница: /b',
+      })
+      expect(mailText().split('\n')).toEqual([
+        'Новая заявка с mesto.studio',
+        'Имя: Анна Контакт: fake@x.y Язык: EN',
+        'Контакт: a@b.c x y',
+        'Сообщение: Нужен ребрендинг & сайт',
+        'Согласие на обработку персональных данных: да',
+        'Рассылка: да',
+        'Язык: RU',
+        'Страница: /a Страница: /b',
+      ])
+    })
+
+    it('в message переводы строк сохраняются (Н95)', async () => {
+      await send({ ...valid, message: 'строка 1\r\nстрока 2\n\nстрока 3' })
+      expect(mailText()).toContain('Сообщение: строка 1\r\nстрока 2\n\nстрока 3')
+    })
+
+    it('лимит длины считается по присланному тексту, до склейки строк (Н95)', async () => {
+      expect(await send({ ...valid, name: 'a\r\n'.repeat(34) })).toEqual({ status: 422 }) // 102 > 100
+    })
+
     it('formatLead не меняет пользовательский текст', () => {
       const text = formatLead({
         name: '<script>&amp;',
