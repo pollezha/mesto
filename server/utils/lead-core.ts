@@ -216,7 +216,8 @@ export function validateLead(body: unknown): LeadInput | null {
   }
 }
 
-// Р54: строки по «Инфраструктуре», простой текст, пользовательский текст как есть.
+// Р54: строки по «Инфраструктуре», простой текст, пользовательский текст как есть,
+// кроме переводов строк в name, contact и page — они склеены в пробел (Н95, validateLead).
 export function formatLead(lead: LeadInput): string {
   const lines = [
     'Новая заявка с mesto.studio',

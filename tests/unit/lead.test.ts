@@ -150,7 +150,7 @@ describe('POST /api/lead', () => {
       expect(await processLead(valid, '7.7.7.7', false)).toEqual({ status: 415 })
       expect(sendMail).not.toHaveBeenCalled()
       expect(fetchMock).not.toHaveBeenCalled()
-      for (let i = 0; i < 9; i++) await processLead(valid, '7.7.7.7', false)
+      for (let i = 1; i < RATE_LIMIT.max; i++) await processLead(valid, '7.7.7.7', false)
       expect(await processLead(valid, '7.7.7.7', false)).toEqual({ status: 429 })
     })
 
@@ -200,14 +200,22 @@ describe('POST /api/lead', () => {
       }
     })
 
-    it('считаются и 422, и ловушка', async () => {
-      for (let i = 0; i < 5; i++) await send({ ...valid, name: '' }, '4.4.4.4')
-      for (let i = 0; i < 5; i++) await send({ ...valid, website: 'x' }, '4.4.4.4')
+    it('ловушка считается в лимит сама по себе', async () => {
+      for (let i = 0; i < RATE_LIMIT.max; i++) {
+        expect(await send({ ...valid, website: 'x' }, '4.4.4.4')).toEqual({ status: 200 })
+      }
       expect(await send(valid, '4.4.4.4')).toEqual({ status: 429 })
     })
 
+    it('422 считается в лимит сам по себе', async () => {
+      for (let i = 0; i < RATE_LIMIT.max; i++) {
+        expect(await send({ ...valid, name: '' }, '4.4.4.5')).toEqual({ status: 422 })
+      }
+      expect(await send(valid, '4.4.4.5')).toEqual({ status: 429 })
+    })
+
     it('429 отдаётся и ловушке, и невалидному запросу', async () => {
-      for (let i = 0; i < 10; i++) await send(valid, '5.5.5.5')
+      for (let i = 0; i < RATE_LIMIT.max; i++) await send(valid, '5.5.5.5')
       expect(await send({ website: 'x' }, '5.5.5.5')).toEqual({ status: 429 })
       expect(await send({}, '5.5.5.5')).toEqual({ status: 429 })
     })
