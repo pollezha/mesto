@@ -86,7 +86,7 @@ export function buildRecord(lead: LeadInput, receivedAt: Date, consentVersion: s
     locale: lead.locale,
     page: lead.page,
     receivedAt: receivedAt.toISOString(),
-    // Пусто до публикации документов (Н88): дату редакции согласия подставит владелец через CONSENT_VERSION
+    // Дата редакции согласия «ДД.ММ.ГГГГ» из CONSENT_VERSION (Н88, Н102); пусто — без неё
     consentVersion,
   }
 }
@@ -158,7 +158,7 @@ export const handler = async (
   // 2) письмо. 200 — только когда оно ушло (Н70); при сбое объект в бакете остаётся,
   // повторная отправка создаёт дубль объекта — допустимо, Н94
   try {
-    await sendMail(lead, formatLead(lead))
+    await sendMail(lead, formatLead(lead, serverEnv().consentVersion))
   } catch {
     console.error('[lead] smtp failed')
     return respond(502)

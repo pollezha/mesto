@@ -52,7 +52,13 @@ let logSpy: any
 let warnSpy: any
 
 function setEnv(env: Record<string, string>) {
-  for (const k of [...Object.keys(ENV), 'SMTP_FAMILY', 'SMTP_TIMEOUT_MS', 'SMTP_RETRIES'])
+  for (const k of [
+    ...Object.keys(ENV),
+    'SMTP_FAMILY',
+    'SMTP_TIMEOUT_MS',
+    'SMTP_RETRIES',
+    'CONSENT_VERSION',
+  ])
     Reflect.deleteProperty(process.env, k)
   Object.assign(process.env, env)
 }
@@ -612,6 +618,7 @@ describe('POST /api/lead', () => {
       expect(c).toBeLessThan(t.indexOf('Рассылка:'))
       await send({ ...valid, locale: 'en' })
       expect(mailText()).toContain('Согласие на обработку персональных данных: да')
+      expect(mailText()).not.toContain('редакция')
     })
 
     it('EN: без строки «Рассылка», «Язык: EN»', async () => {
@@ -658,6 +665,16 @@ describe('POST /api/lead', () => {
 
     it('лимит длины считается по присланному тексту, до склейки строк (Н95)', async () => {
       expect(await send({ ...valid, name: 'a\r\n'.repeat(34) })).toEqual({ status: 422 }) // 102 > 100
+    })
+
+    it('строка согласия с редакцией при CONSENT_VERSION (Н88, Н102), без неё — прежняя', async () => {
+      setEnv({ ...ENV, CONSENT_VERSION: '01.12.2026' })
+      await send(valid)
+      expect(mailText()).toContain(
+        'Согласие на обработку персональных данных: да (редакция от 01.12.2026)',
+      )
+      expect(formatLead(validateLead(valid)!, '01.12.2026')).toContain('(редакция от 01.12.2026)')
+      expect(formatLead(validateLead(valid)!)).toContain('персональных данных: да\n')
     })
 
     it('formatLead не меняет пользовательский текст', () => {

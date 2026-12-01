@@ -17,7 +17,7 @@ const ENV: Record<string, string> = {
   MAIL_FROM: 'site@mesto.test',
   MAIL_TO: 'hello@mesto.test',
   LEAD_BUCKET: 'mesto-leads',
-  CONSENT_VERSION: '2026-12-01',
+  CONSENT_VERSION: '01.12.2026',
 }
 const ENV_KEYS = [...Object.keys(ENV), 'ALLOWED_ORIGIN']
 
@@ -177,7 +177,7 @@ describe('cloud/lead-function: запись и письмо', () => {
       locale: 'ru',
       page: '/services',
       receivedAt: '2026-12-01T10:20:30.123Z',
-      consentVersion: '2026-12-01',
+      consentVersion: '01.12.2026',
     })
     expect(init.body).not.toContain(IP)
     expect(init.body).not.toContain('website')
@@ -185,7 +185,9 @@ describe('cloud/lead-function: запись и письмо', () => {
     const mail = sendMail.mock.calls[0]![0]
     expect(mail.to).toBe('hello@mesto.test')
     expect(mail.text).toContain('Имя: Анна')
-    expect(mail.text).toContain('Согласие на обработку персональных данных: да')
+    expect(mail.text).toContain(
+      'Согласие на обработку персональных данных: да (редакция от 01.12.2026)',
+    )
     expect(mail.text).not.toContain(IP)
     expect(errSpy).not.toHaveBeenCalled()
   })
@@ -214,6 +216,8 @@ describe('cloud/lead-function: запись и письмо', () => {
     delete process.env.CONSENT_VERSION
     await handler(ev(), ctx)
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).consentVersion).toBe('')
+    expect(sendMail.mock.calls[0]![0].text).toContain('персональных данных: да\n')
+    expect(sendMail.mock.calls[0]![0].text).not.toContain('редакция')
   })
 
   it('хранилище ответило ошибкой — 502, письмо не шлём', async () => {

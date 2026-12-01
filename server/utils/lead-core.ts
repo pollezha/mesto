@@ -217,7 +217,8 @@ export function validateLead(body: unknown): LeadInput | null {
 
 // Р54: строки по «Инфраструктуре», простой текст, пользовательский текст как есть,
 // кроме переводов строк в name, contact и page — они склеены в пробел (Н95, validateLead).
-export function formatLead(lead: LeadInput): string {
+// Н88/Н102: consentVersion — дата редакции согласия (CONSENT_VERSION, «ДД.ММ.ГГГГ») как есть; пусто — строка без неё.
+export function formatLead(lead: LeadInput, consentVersion = ''): string {
   const lines = [
     'Новая заявка с mesto.studio',
     `Имя: ${lead.name}`,
@@ -225,7 +226,7 @@ export function formatLead(lead: LeadInput): string {
     `Сообщение: ${lead.message.trim() === '' ? '—' : lead.message}`,
     // TODO(question): new Н88 — отступление от Р54: строка-доказательство согласия (ч. 3 ст. 9 152-ФЗ);
     // согласие обязательно (без него 422), поэтому всегда «да».
-    'Согласие на обработку персональных данных: да',
+    `Согласие на обработку персональных данных: да${consentVersion.trim() === '' ? '' : ` (редакция от ${consentVersion.trim()})`}`,
   ]
   if (lead.locale === 'ru') lines.push(`Рассылка: ${lead.newsletter ? 'да' : 'нет'}`)
   lines.push(`Язык: ${lead.locale.toUpperCase()}`, `Страница: ${lead.page}`)
