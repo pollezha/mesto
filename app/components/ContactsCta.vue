@@ -93,7 +93,7 @@ const { locale } = useI18n()
   /* scroll-margin якоря: высота навбара + его отступ сверху + такой же снизу (NavBar 35:2546 @380: 80 → 64 по Н50, top 12) */
   --_cta-scroll-margin: 88px; /* 12 + 64 + 12, Н17; Н50 — высота навбара 80 → 64 */
 
-  --focus-ring-color: var(--color-white); /* Н98: фон блока тёмный; внутри белой карточки формы — снова Blue 500 (Form.vue) */
+  --focus-ring-color: var(--color-white); /* Н98: фон блока тёмный; внутри белой карточки формы — снова Blue 500 (Form.vue). TODO(question): new Н98 */
 
   box-sizing: border-box;
   width: 100%;

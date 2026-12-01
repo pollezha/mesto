@@ -180,7 +180,7 @@ function onSubmit() {
   padding: var(--_form-pad-y) var(--_form-pad-x);
   border-radius: var(--_form-radius);
   background-color: var(--color-white); /* Achromatic/White */
-  --focus-ring-color: var(--color-blue-500); /* Н98: белая карточка — обводка Blue 500, даже внутри тёмного CTA */
+  --focus-ring-color: var(--color-blue-500); /* Н98: белая карточка — обводка Blue 500, даже внутри тёмного CTA. TODO(question): new Н98 */
 }
 
 .form--default {

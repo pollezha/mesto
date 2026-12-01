@@ -133,7 +133,7 @@ const blocks = computed(() =>
 
 /* ---------- Полоса Menu: на 768 слой hidden, на 380 нет ---------- */
 .case__menu {
-  --focus-ring-color: var(--color-white); /* Н98: полоса Menu поверх тёмной обложки */
+  --focus-ring-color: var(--color-white); /* Н98: полоса Menu поверх тёмной обложки. TODO(question): new Н98 */
   display: none;
 }
 
