@@ -2,7 +2,7 @@ import type { DocSection } from '~/components/DocumentPage.vue'
 
 // Юридический документ из словаря (Н102): locales/*.json → legal.<key> = { edition, sections[] }.
 // tm() отдаёт скомпилированные сообщения, rt() превращает их в строки (с учётом экранирования vue-i18n).
-type RawBlock = { type: 'p' | 'ul' | 'ol'; text?: unknown; items?: unknown[] }
+type RawBlock = { type: 'p' | 'ul' | 'ol'; text?: unknown; items?: unknown[]; start?: unknown }
 type RawSection = { heading?: unknown; blocks: RawBlock[] }
 
 export function useLegalDoc(key: 'privacy' | 'consent' | 'newsletter') {
@@ -14,7 +14,11 @@ export function useLegalDoc(key: 'privacy' | 'consent' | 'newsletter') {
     blocks: s.blocks.map((b) =>
       b.type === 'p'
         ? { type: 'p' as const, text: str(b.text) }
-        : { type: b.type, items: (b.items ?? []).map(str) },
+        : {
+            type: b.type,
+            items: (b.items ?? []).map(str),
+            ...(b.type === 'ol' && b.start ? { start: Number(b.start) } : {}),
+          },
     ),
   }))
   return { edition: t(`legal.${key}.edition`), sections }

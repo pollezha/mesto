@@ -303,7 +303,7 @@
       "edition": "Version of 1 December 2026",
       "sections": [
         {
-          "heading": "Who we are",
+          "heading": "1. Who we are",
           "blocks": [
             {
               "type": "p",
@@ -330,7 +330,7 @@
           ]
         },
         {
-          "heading": "What data we process and why",
+          "heading": "2. What data we process and why",
           "blocks": [
             {
               "type": "p",
@@ -351,11 +351,11 @@
           ]
         },
         {
-          "heading": "How we handle your data",
+          "heading": "3. How we handle your data",
           "blocks": [
             {
               "type": "p",
-              "text": "3.1. The form sends your request directly to our request-handling service on the Yandex Cloud platform in Russia. The service stores the request in Yandex Cloud storage in Russia and sends a copy by email to our working mailbox hello{'@'}mesto.studio with Google LLC (USA). Stored requests are deleted automatically after 3 years."
+              "text": "3.1. The form sends your request directly to our request-handling service on the Yandex Cloud platform in Russia. The service stores the request in Yandex Cloud storage in Russia and sends a copy by email to our working mailbox hello{'@'}mesto.studio with Google LLC (USA). Stored requests are deleted automatically after 3 years. The email is sent from the Operator's service mailbox with Google LLC (USA), which also keeps a copy of it. The email is sent from the Operator's service mailbox with Google LLC (USA), which also keeps a copy of it."
             },
             {
               "type": "p",
@@ -368,7 +368,7 @@
           ]
         },
         {
-          "heading": "Cookies",
+          "heading": "4. Cookies",
           "blocks": [
             {
               "type": "p",
@@ -385,7 +385,7 @@
           ]
         },
         {
-          "heading": "Your rights",
+          "heading": "5. Your rights",
           "blocks": [
             {
               "type": "p",
@@ -398,7 +398,7 @@
           ]
         },
         {
-          "heading": "Security",
+          "heading": "6. Security",
           "blocks": [
             {
               "type": "p",
@@ -407,7 +407,7 @@
           ]
         },
         {
-          "heading": "Changes",
+          "heading": "7. Changes",
           "blocks": [
             {
               "type": "p",
@@ -416,7 +416,7 @@
           ]
         },
         {
-          "heading": "If you are in the EU or the UK",
+          "heading": "8. If you are in the EU or the UK",
           "blocks": [
             {
               "type": "p",
