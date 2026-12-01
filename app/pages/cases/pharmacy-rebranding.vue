@@ -62,7 +62,6 @@ const blocks = computed(() =>
         <p>{{ $t('case.task') }}</p>
       </div>
 
-      <!-- Ленивая загрузка с 4-го блока: на 768 третий блок начинается на ~879 px при окне 768×1024, то есть в первом экране -->
       <div class="case__blocks">
         <!-- Полоса Menu поверх обложки (≥ 1024), уезжает со страницей -->
         <div class="case__menu">
@@ -83,7 +82,7 @@ const blocks = computed(() =>
             :src="url(b.n, 380)"
             :srcset="srcset(b.n, 380)"
             :alt="b.alt"
-            :loading="b.n <= 3 ? 'eager' : 'lazy'"
+            :loading="b.n <= 2 ? 'eager' : 'lazy'"
             :fetchpriority="b.n === 1 ? 'high' : undefined"
             decoding="async"
           />
