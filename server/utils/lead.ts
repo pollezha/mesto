@@ -1,3 +1,4 @@
+import { serverEnv } from './env'
 import { formatLead, screenLead, sendMail, type LeadResult } from './lead-core'
 
 // Логика /api/lead: «Инфраструктура» → «Обработчик формы /api/lead»; Р18, Р35, Р37, Р42, Р54, Р64.
@@ -12,7 +13,7 @@ export async function processLead(body: unknown, ip: string, isJson = true): Pro
   if ('status' in screened) return screened
   // Заявки только на почту: 200, если письмо ушло; 502, если не ушло или SMTP не настроен — решение владельца от 26.11.2026 (Н70)
   try {
-    await sendMail(screened.lead, formatLead(screened.lead))
+    await sendMail(screened.lead, formatLead(screened.lead, serverEnv().consentVersion))
   } catch {
     console.error('[lead] smtp failed')
     return { status: 502 }
