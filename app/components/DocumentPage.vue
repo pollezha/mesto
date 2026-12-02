@@ -14,6 +14,7 @@
 // Вертикальные отступы — px как на фрейме 1920 для ≥ 1024 и как на 380 для < 1024.
 // Структурированный документ (Н102): sections → h2 + p/ul/ol. Стилей заголовков разделов и списков в Figma нет,
 // собрано на токенах «временно до В25»; слот по умолчанию (404) имеет приоритет над sections.
+// Н103 (владелец 02.12.2026): на ≥ 1024 у документа с заголовками — строки «h2 слева | текст справа», см. стили.
 // TODO(question): В25 — оба шаблона ждут проверки дизайнером; пока как во фреймах Figma.
 
 export type DocBlock =
@@ -22,7 +23,7 @@ export type DocBlock =
   | { type: 'ol'; items: string[]; start?: number }
 export type DocSection = { heading?: string; blocks: DocBlock[] }
 
-defineProps<{
+const props = defineProps<{
   /** Заголовок Page header (h1). */
   title: string
   /** Строка редакции под заголовком («Редакция от 01.12.2026»). */
@@ -36,6 +37,9 @@ defineProps<{
   /** Только песочница /__kit: NavBar в потоке, а не fixed. */
   staticNav?: boolean
 }>()
+
+// Н103: есть ли у документа хоть один заголовок раздела — тогда на ≥ 1024 две колонки, иначе одна на всю ширину
+const hasHeadings = computed(() => !!props.sections?.some((section) => section.heading))
 </script>
 
 <template>
@@ -44,7 +48,13 @@ defineProps<{
     <main class="document-page__main">
       <PageHeader :title="title" />
       <section class="document-page__body">
-        <div class="document-page__text">
+        <div
+          class="document-page__text"
+          :class="{
+            'document-page__text--doc': !!sections?.length && !$slots.default,
+            'document-page__text--cols': hasHeadings && !$slots.default,
+          }"
+        >
           <slot>
             <template v-if="sections?.length">
               <p v-if="edition" class="document-page__edition">{{ edition }}</p>
@@ -53,17 +63,20 @@ defineProps<{
                 :key="si"
                 class="document-page__section"
               >
+                <!-- Н103: ≥ 1024 — слева h2, справа .document-page__content; < 1024 — друг под другом -->
                 <!-- Н102, временно до В25: h2 на --fs-h5/--lh-h5, вес medium -->
                 <h2 v-if="section.heading" class="document-page__heading">{{ section.heading }}</h2>
-                <template v-for="(block, bi) in section.blocks" :key="bi">
-                  <p v-if="block.type === 'p'" class="document-page__p">{{ block.text }}</p>
-                  <ul v-else-if="block.type === 'ul'" class="document-page__list">
-                    <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
-                  </ul>
-                  <ol v-else class="document-page__list" :start="block.start">
-                    <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
-                  </ol>
-                </template>
+                <div class="document-page__content">
+                  <template v-for="(block, bi) in section.blocks" :key="bi">
+                    <p v-if="block.type === 'p'" class="document-page__p">{{ block.text }}</p>
+                    <ul v-else-if="block.type === 'ul'" class="document-page__list">
+                      <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
+                    </ul>
+                    <ol v-else class="document-page__list" :start="block.start">
+                      <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
+                    </ol>
+                  </template>
+                </div>
               </section>
             </template>
             <template v-else>{{ $t('document.placeholder') }}</template>
@@ -131,6 +144,10 @@ defineProps<{
   overflow-wrap: anywhere;
 }
 
+.document-page__content {
+  min-width: 0;
+}
+
 .document-page__p,
 .document-page__list {
   margin: 0;
@@ -162,6 +179,46 @@ defineProps<{
   display: flex;
 }
 
+/* Н103: документ с заголовками — на ≥ 1024 строки «заголовок | текст», текст на всю оставшуюся ширину (слот 404 — как раньше) */
+@media (min-width: 1024px) {
+  /* Н103: структурированный документ — на всю ширину контейнера; без заголовков (согласия) это одна колонка от левого края */
+  .document-page__text--doc {
+    max-width: none; /* вместо 806 px (Figma 2151:3421 @1920) */
+  }
+
+  .document-page__text--cols {
+    /*
+     * TODO(question): new Н103 — подтвердить дизайнеру (В25). Точной аналогии на сайте нет: у Services-сетки колонки
+     * равные, у Footer и ContactsCta — по содержимому. Левая колонка = треть контейнера, зазор — --space-40
+     * (как отступ CaptionHeading справа и боковые поля страниц: 40 @1920 … 24 @1024).
+     */
+    --_dp-gap-cols: var(--space-40);
+    --_dp-lead: calc((100% - var(--_dp-gap-cols)) / 3);
+  }
+
+  .document-page__text--cols .document-page__edition {
+    padding-inline-start: calc(var(--_dp-lead) + var(--_dp-gap-cols)); /* строка редакции — над правой колонкой */
+  }
+
+  .document-page__text--cols .document-page__section {
+    display: grid;
+    grid-template-columns: var(--_dp-lead) minmax(0, 1fr);
+    column-gap: var(--_dp-gap-cols);
+    align-items: start;
+  }
+
+  .document-page__text--cols .document-page__heading {
+    grid-column: 1;
+    margin: 0;
+    position: sticky;
+    top: var(--_dp-sticky);
+  }
+
+  .document-page__text--cols .document-page__content {
+    grid-column: 2;
+  }
+}
+
 @media (min-width: 768px) {
   .document-page {
     --_dp-left: 32px; /* Figma 2141:277 @768 */
@@ -174,6 +231,7 @@ defineProps<{
     --_dp-top: 80px; /* Figma 2151:3421 @1920 */
     --_dp-gap: 36px; /* Figma 2151:3573 @1920 */
     --_dp-bottom: 200px; /* Figma 2151:3342 @1920 */
+    --_dp-sticky: 94px; /* заголовок раздела под навбаром: как scroll-margin ContactsCta, NavBar 2064:1472 @1024 (Н17) */
     --_dp-left: 34px; /* Figma 2141:247 @1024 */
     --_dp-right: var(
       --space-60
@@ -183,18 +241,21 @@ defineProps<{
 
 @media (min-width: 1280px) {
   .document-page {
+    --_dp-sticky: 116px; /* NavBar 2063:1514 @1280, Н17 */
     --_dp-left: 40px; /* Figma 2141:257 @1280 */
   }
 }
 
 @media (min-width: 1440px) {
   .document-page {
+    --_dp-sticky: 132px; /* NavBar 2063:1402 @1440, Н17 */
     --_dp-left: 42px; /* Figma 2141:267 @1440 */
   }
 }
 
 @media (min-width: 1920px) {
   .document-page {
+    --_dp-sticky: 176px; /* NavBar 35:2217 @1920, Н17 */
     --_dp-left: var(--space-60); /* Figma 2151:3421 @1920: x=60 */
   }
 }

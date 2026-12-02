@@ -4,7 +4,7 @@
 import DocumentPage from '~/components/DocumentPage.vue'
 
 const props = withDefaults(
-  defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'not-found' }>(),
+  defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'structured-plain' | 'not-found' }>(),
   {
     kind: 'document',
   },
@@ -60,6 +60,9 @@ const sections = [
   },
 ]
 
+// Н103: документ без заголовков разделов (как согласия) — одна колонка на всю ширину
+const plainSections = sections.map((section) => ({ blocks: section.blocks }))
+
 const title = computed(() => {
   if (props.kind === 'not-found') return t('notFound.title')
   if (props.kind === 'document-long') return t('footer.consent')
@@ -83,6 +86,13 @@ const title = computed(() => {
     :title="t('footer.privacy')"
     :edition="ru ? 'Редакция от\u00a001.12.2026' : 'Version of 1 December 2026'"
     :sections="sections"
+  />
+  <DocumentPage
+    v-else-if="kind === 'structured-plain'"
+    static-nav
+    :title="t('footer.consent')"
+    :edition="ru ? 'Редакция от\u00a001.12.2026' : 'Version of 1 December 2026'"
+    :sections="plainSections"
   />
   <DocumentPage v-else static-nav :title="title" />
 </template>
