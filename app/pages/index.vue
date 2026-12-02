@@ -172,6 +172,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 @media (min-width: 1024px) {
   .home {
     --_hm-scroll-margin: 94px; /* 13 + 68 + 13: NavBar 2064:1472 @1024, Н17 */
+    --_hm-nav-pad: 13px; /* Н100: нижнее поле под капсулой, из суммы выше (Figma 2064:1472 @1024) */
     --_hm-menu-height: 93px; /* Figma 2064:1424 @1024: фиксированная, содержимое по центру */
     --_hm-logo-w: 151.191px; /* Figma 2064:1425 @1024 (RU) */
     --_hm-logo-w-en: 152.6px; /* Figma 2066:1740 @1024 (EN) */
@@ -205,6 +206,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 @media (min-width: 1280px) {
   .home {
     --_hm-scroll-margin: 116px; /* 19 + 78 + 19: NavBar 2063:1514 @1280, Н17 */
+    --_hm-nav-pad: 19px; /* Н100: нижнее поле под капсулой, из суммы выше (Figma 2063:1514 @1280) */
     --_hm-menu-height: 116px; /* Figma 2063:1466 @1280 */
     --_hm-logo-w: 172.79px; /* Figma 2063:1467 @1280 (RU) */
     --_hm-logo-w-en: 174.4px; /* Figma 2065:1666 @1280 (EN) */
@@ -214,6 +216,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 @media (min-width: 1440px) {
   .home {
     --_hm-scroll-margin: 132px; /* 24 + 84 + 24: NavBar 2063:1402 @1440, Н17 */
+    --_hm-nav-pad: 24px; /* Н100: нижнее поле под капсулой, из суммы выше (Figma 2063:1402 @1440) */
     --_hm-menu-height: 131px; /* Figma 2063:1354 @1440 */
     --_hm-logo-w: 183.589px; /* Figma 2063:1355 @1440 (RU) */
     --_hm-logo-w-en: 185.3px; /* Figma 2065:1489 @1440 (EN) */
@@ -223,6 +226,7 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
 @media (min-width: 1920px) {
   .home {
     --_hm-scroll-margin: 176px; /* 36 + 104 + 36: NavBar 35:2217 @1920, Н17 */
+    --_hm-nav-pad: 36px; /* Н100: нижнее поле под капсулой, из суммы выше (Figma 35:2217 @1920) */
     --_hm-menu-height: 174.42px; /* Figma 35:2171 @1920 */
     --_hm-logo-w: 215.987px; /* Figma 35:2172 @1920 (RU) */
     --_hm-logo-w-en: 218px; /* Figma 51:13658 @1920 (EN) */
@@ -315,7 +319,9 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   }
 
   .home .home__typing-d {
-    padding-block: calc(var(--space-280) - var(--_hm-rhythm)); /* 768 и шире — как было (Н65, 24.11.2026) */
+    padding-block: calc(
+      var(--space-280) - var(--_hm-rhythm)
+    ); /* 768 и шире — как было (Н65, 24.11.2026) */
   }
 }
 
@@ -381,31 +387,36 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
   .home__cases {
     display: flex;
     flex-direction: column;
-    gap: var(--_hm-cases-gap); /* кейсы 2–4 — как во фрейме, 29 @768 (2064:1543), на ≥ 1024 тот же шаг --space-48 */
+    gap: var(
+      --_hm-cases-gap
+    ); /* кейсы 2–4 — как во фрейме, 29 @768 (2064:1543), на ≥ 1024 тот же шаг --space-48 */
   }
 
   /* Н100 — владелец 01.12.2026: hero ниже окна на (поле раздела + подпись + зазор + край карточки), чтобы внизу первого экрана
-     были подпись «01 Проекты» и верхний край кейса 1; надпись по-прежнему по центру hero. Край — токен --space-280 на 1024
-     (≈ 146 px на экране после zoom 0,8) и --space-200 с 1280 (≈ 120 / 128 / 160 px), по аналогии с телефоном (≈ 130 px),
-     подтвердить дизайнеру. Н50: единицы окна делим на --site-zoom. TODO(question): new Н100 */
+     были подпись «01 Проекты» и верхний край кейса 1. Уточнение владельца 02.12.2026: край — среднее двух ступеней кита
+     (--space-80 и --space-200), промежуточной ступени нет (≈ 73 / 84 / 90 / 112 px карточки на экране после zoom);
+     надпись — по центру видимой зоны, между низом навбара и верхом подписи «Проекты»: верхнее поле hero = низ капсулы навбара
+     (--_hm-scroll-margin − нижнее поле --_hm-nav-pad, Н17) + поле раздела «Проекты» (--_hm-pad-top), box-sizing не даёт hero вырасти.
+     Н50: единицы окна делим на --site-zoom. TODO(question): new Н100 */
   .home {
-    --_hm-peek: var(--space-280);
+    --_hm-peek: calc((var(--space-80) + var(--space-200)) / 2);
+    --_hm-hero-top: calc(
+      var(--_hm-scroll-margin) - var(--_hm-nav-pad) + var(--_hm-pad-top)
+    ); /* Н100: низ капсулы навбара + симметричное поле у подписи */
   }
 
   .home .home__hero :deep(.hero-gif) {
+    box-sizing: border-box;
+    padding-top: var(--_hm-hero-top);
     height: calc(
-      100vh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) - var(--_hm-peek)
+      100vh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) -
+        var(--_hm-peek)
     );
     height: calc(
-      100svh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) - var(--_hm-peek)
+      100svh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) -
+        var(--_hm-peek)
     );
     min-height: min-content;
-  }
-}
-
-@media (min-width: 1280px) {
-  .home {
-    --_hm-peek: var(--space-200); /* Н100 */
   }
 }
 
