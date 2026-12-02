@@ -111,43 +111,72 @@ const openedPhoto = computed(() => photoSet(`services-${props.type}`))
 const photoSizes = '(min-width: 1920px) 1880px, 100vw'
 
 // ---------- Переключение ----------
-// Н59 — владелец 24.11.2026: при раскрытии страница плавно (300 мс ease-out; reduced motion — мгновенно) прокручивается
-// так, чтобы раскрытый блок оказался целиком в окне (верх блока у верха окна с полем --_vmargin), если он не помещается
-// в текущей позиции. Ждём конца роста блока (иначе соседний закрывающийся блок сдвигает его верх). При закрытии — без прокрутки.
+// Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением на всех ширинах, текст не налезает на фото. Если раскрытый блок не
+// помещается в окне, страница прокручивается ОДНОВРЕМЕННО с ростом высоты (те же 300 мс и та же кривая ease-out), а не после
+// неё: нет второго рывка. Конечное положение считается заранее пробным раскрытием без перехода (в том же кадре, без отрисовки).
+// При закрытии прокрутки нет. Reduced motion — мгновенно.
 let scrollFrame = 0
-// Запасной таймер раскрытия: если transitionend по height не пришёл (анимация прервана, вкладка в фоне), блок всё равно
-// доводится до видимого положения. Чуть больше 300 мс анимации высоты (--_ease), чтобы не опережать штатное событие.
-const TRANSITION_FALLBACK_MS = 450
 function reduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
-function revealOpened() {
-  const root = rootEl.value
-  if (!root || !isOpen.value) return
-  const rect = root.getBoundingClientRect()
-  if (rect.top >= 0 && rect.bottom <= window.innerHeight) return
-  const y0 = window.scrollY
-  // целевая позиция браузера с учётом scroll-margin-top и zoom (Н50): примерить мгновенно и вернуть в том же кадре
-  root.scrollIntoView({ block: 'start', behavior: 'instant' })
-  const y1 = window.scrollY
-  window.scrollTo({ top: y0, behavior: 'instant' })
-  if (Math.abs(y1 - y0) < 1) return
-  if (reduced()) {
-    window.scrollTo({ top: y1, behavior: 'instant' })
-    return
+// cubic-bezier(0, 0, 0.58, 1) — это CSS-значение ease-out: прокрутка идёт синхронно с transition высоты
+function easeOut(x: number): number {
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 24; i++) {
+    const t = (lo + hi) / 2
+    const bx = 3 * (1 - t) * t * t * 0.58 + t * t * t
+    if (bx < x) lo = t
+    else hi = t
   }
-  const start = performance.now()
+  const t = (lo + hi) / 2
+  return 3 * (1 - t) * t * t + t * t * t
+}
+/** Куда прокрутить, чтобы раскрытый блок оказался в окне; null — прокрутка не нужна. Вызывать до смены isOpen. */
+function planReveal(root: HTMLElement): { y0: number; y1: number } | null {
+  root.style.transition = 'none'
+  root.classList.add('services-block--open')
+  let plan: { y0: number; y1: number } | null = null
+  const rect = root.getBoundingClientRect()
+  if (!(rect.top >= 0 && rect.bottom <= window.innerHeight)) {
+    const y0 = window.scrollY
+    // целевая позиция браузера с учётом scroll-margin-top и zoom (Н50): примерить мгновенно и вернуть в том же кадре
+    root.scrollIntoView({ block: 'start', behavior: 'instant' })
+    const y1 = window.scrollY
+    window.scrollTo({ top: y0, behavior: 'instant' })
+    if (Math.abs(y1 - y0) >= 1) plan = { y0, y1 }
+  }
+  root.classList.remove('services-block--open')
+  void root.offsetHeight // зафиксировать закрытое состояние как «до» для перехода
+  root.style.transition = ''
+  return plan
+}
+function runScroll(plan: { y0: number; y1: number }) {
+  const { y0, y1 } = plan
+  let start = 0
+  const cancel = () => {
+    cancelAnimationFrame(scrollFrame)
+    scrollFrame = 0
+  }
+  window.addEventListener('touchstart', cancel, { once: true, passive: true })
+  window.addEventListener('wheel', cancel, { once: true, passive: true })
   const step = (now: number) => {
+    if (!start) start = now
     const k = Math.min(1, (now - start) / 300)
-    const eased = 1 - (1 - k) ** 3 // ease-out
-    window.scrollTo({ top: y0 + (y1 - y0) * eased, behavior: 'instant' })
-    scrollFrame = k < 1 ? requestAnimationFrame(step) : 0
+    window.scrollTo({ top: y0 + (y1 - y0) * easeOut(k), behavior: 'instant' })
+    if (k < 1) scrollFrame = requestAnimationFrame(step)
+    else {
+      scrollFrame = 0
+      window.removeEventListener('touchstart', cancel)
+      window.removeEventListener('wheel', cancel)
+    }
   }
   cancelAnimationFrame(scrollFrame)
   scrollFrame = requestAnimationFrame(step)
 }
 function toggle() {
   const root = rootEl.value
+  let plan: { y0: number; y1: number } | null = null
   if (!isOpen.value && root) {
     // Навбар показан (пришли снизу) — раскрытый блок отступает от верха на его зону; скрыт — зоны нет.
     // Класс навбара читаем напрямую: управлять им из блока нельзя (Н48 — окно тишины после клика не меняет его состояние).
@@ -155,26 +184,15 @@ function toggle() {
     const nav = document.querySelector('.navbar')
     const shown = !!nav && !nav.classList.contains('navbar--hidden')
     root.style.setProperty('--_nav', shown ? 'var(--_hm-scroll-margin, 0px)' : '0px')
+    plan = planReveal(root)
   }
   isOpen.value = !isOpen.value
-  if (!isOpen.value) return
-  if (!root) return
+  if (!plan) return
   if (reduced()) {
-    nextTick(revealOpened)
+    window.scrollTo({ top: plan.y1, behavior: 'instant' })
     return
   }
-  let done = false
-  const finish = () => {
-    if (done) return
-    done = true
-    root.removeEventListener('transitionend', onEnd)
-    revealOpened()
-  }
-  const onEnd = (event: TransitionEvent) => {
-    if (event.target === root && event.propertyName === 'height') finish()
-  }
-  root.addEventListener('transitionend', onEnd)
-  setTimeout(finish, TRANSITION_FALLBACK_MS)
+  nextTick(() => runScroll(plan))
 }
 </script>
 
@@ -209,14 +227,18 @@ function toggle() {
       </h3>
     </div>
 
-    <div :id="panelId" ref="panelEl" class="services-block__panel">
-      <CaptionItem
-        v-for="id in items"
-        :key="id"
-        class="services-block__item"
-        :title="t(`${base}.items.${id}.title`)"
-        :text="t(`${base}.items.${id}.text`)"
-      />
+    <!-- Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением. Панель — «ящик» под шапкой: прижата к
+         нижней кромке блока, едет вместе с ней, обрезается шапкой; всегда непрозрачная, поэтому текст не налезает на фото -->
+    <div class="services-block__drawer">
+      <div :id="panelId" ref="panelEl" class="services-block__panel">
+        <CaptionItem
+          v-for="id in items"
+          :key="id"
+          class="services-block__item"
+          :title="t(`${base}.items.${id}.title`)"
+          :text="t(`${base}.items.${id}.text`)"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -266,7 +288,7 @@ function toggle() {
   overflow: hidden;
   scroll-margin-top: calc(
     var(--_vmargin) + var(--_nav)
-  ); /* верх раскрытого блока у верха окна с полем и зоной показанного навбара (revealOpened) */
+  ); /* верх раскрытого блока у верха окна с полем и зоной показанного навбара (planReveal) */
   transition: height var(--_ease);
 }
 
@@ -396,31 +418,33 @@ function toggle() {
   }
 }
 
-/* ---------- Белая панель с пунктами ---------- */
+/* ---------- Белая панель с пунктами ----------
+   Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением на всех ширинах, текст не налезает на фото.
+   Окно-ящик — от низа шапки до низа блока (overflow: hidden); панель прижата к низу и едет вместе с нижней кромкой блока,
+   без проявления прозрачностью: фото и текст никогда не накладываются. */
+.services-block__drawer {
+  position: absolute;
+  inset: calc(var(--_closed-h) + var(--_extra)) 0 0;
+  overflow: hidden;
+}
+
 .services-block__panel {
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
-  flex: none;
   flex-direction: column;
   gap: var(--_panel-gap);
   box-sizing: border-box;
-  margin-top: auto;
   padding: var(--_panel-pad);
   background-color: var(--color-white);
-  /* Закрытая панель недоступна ни для фокуса, ни для читалки — после анимации закрытия; содержимое проявляется
-     вместе с ростом высоты блока (Н59), а не выскакивает под шапкой */
+  /* Закрытая панель недоступна ни для фокуса, ни для читалки — после анимации закрытия */
   visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity var(--_ease),
-    visibility 0s linear 300ms;
+  transition: visibility 0s linear 300ms;
 }
 
 .services-block--open .services-block__panel {
   visibility: visible;
-  opacity: 1;
-  transition:
-    opacity var(--_ease),
-    visibility 0s linear 0s;
+  transition: visibility 0s linear 0s;
 }
 
 .services-block__item {
