@@ -14,7 +14,7 @@
 // Вертикальные отступы — px как на фрейме 1920 для ≥ 1024 и как на 380 для < 1024.
 // Структурированный документ (Н102): sections → h2 + p/ul/ol. Стилей заголовков разделов и списков в Figma нет,
 // собрано на токенах «временно до В25»; слот по умолчанию (404) имеет приоритет над sections.
-// Н103 (владелец 02.12.2026): на ≥ 1024 у документа с заголовками — строки «h2 слева | текст справа», см. стили.
+// Н103 (владелец 02.12.2026): на ≥ 1024 структурированный документ — строки «h2 слева | текст справа» (без заголовков — текст справа, слева пусто), см. стили.
 // TODO(question): В25 — оба шаблона ждут проверки дизайнером; пока как во фреймах Figma.
 
 export type DocBlock =
@@ -23,7 +23,7 @@ export type DocBlock =
   | { type: 'ol'; items: string[]; start?: number }
 export type DocSection = { heading?: string; blocks: DocBlock[] }
 
-const props = defineProps<{
+defineProps<{
   /** Заголовок Page header (h1). */
   title: string
   /** Строка редакции под заголовком («Редакция от 01.12.2026»). */
@@ -38,8 +38,6 @@ const props = defineProps<{
   staticNav?: boolean
 }>()
 
-// Н103: есть ли у документа хоть один заголовок раздела — тогда на ≥ 1024 две колонки, иначе одна на всю ширину
-const hasHeadings = computed(() => !!props.sections?.some((section) => section.heading))
 </script>
 
 <template>
@@ -50,10 +48,7 @@ const hasHeadings = computed(() => !!props.sections?.some((section) => section.h
       <section class="document-page__body">
         <div
           class="document-page__text"
-          :class="{
-            'document-page__text--doc': !!sections?.length && !$slots.default,
-            'document-page__text--cols': hasHeadings && !$slots.default,
-          }"
+          :class="{ 'document-page__text--cols': !!sections?.length && !$slots.default }"
         >
           <slot>
             <template v-if="sections?.length">
@@ -181,12 +176,10 @@ const hasHeadings = computed(() => !!props.sections?.some((section) => section.h
 
 /* Н103: документ с заголовками — на ≥ 1024 строки «заголовок | текст», текст на всю оставшуюся ширину (слот 404 — как раньше) */
 @media (min-width: 1024px) {
-  /* Н103: структурированный документ — на всю ширину контейнера; без заголовков (согласия) это одна колонка от левого края */
-  .document-page__text--doc {
-    max-width: none; /* вместо 806 px (Figma 2151:3421 @1920) */
-  }
-
+  /* Н103: любой структурированный документ, в том числе без заголовков (согласия): текст всегда в правой колонке,
+     левая пустая — все документы выровнены по одной вертикали (поправка 02.12.2026, 150 знаков в строке были тяжелы) */
   .document-page__text--cols {
+    max-width: none; /* вместо 806 px (Figma 2151:3421 @1920) */
     /*
      * TODO(question): new Н103 — подтвердить дизайнеру (В25). Точной аналогии на сайте нет: у Services-сетки колонки
      * равные, у Footer и ContactsCta — по содержимому. Левая колонка = треть контейнера, зазор — --space-40

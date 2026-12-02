@@ -60,7 +60,7 @@ const sections = [
   },
 ]
 
-// Н103: документ без заголовков разделов (как согласия) — одна колонка на всю ширину
+// Н103: документ без заголовков разделов (как согласия) — текст в правой колонке, левая пустая
 const plainSections = sections.map((section) => ({ blocks: section.blocks }))
 
 const title = computed(() => {
