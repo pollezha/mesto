@@ -561,7 +561,10 @@ export const kit: KitEntry[] = [
       { label: 'Document', props: { kind: 'document' } },
       { label: 'Document · long title', props: { kind: 'document-long' } },
       { label: 'Document · structured', props: { kind: 'structured' } },
-      { label: 'Document · structured, no headings (Н103: text in right column)', props: { kind: 'structured-plain' } },
+      {
+        label: 'Document · structured, no headings (Н103: text in right column)',
+        props: { kind: 'structured-plain' },
+      },
       { label: '404', props: { kind: 'not-found' } },
     ],
   },

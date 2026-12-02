@@ -2,7 +2,7 @@
 // DocumentPage — шаблон документов и 404 (в Figma отдельного компонента нет; «Служебные страницы»:
 // RU Document 2151:3340 @1920 / 2151:3422 @380, RU 404 2151:3491 / 2151:3575, EN Document 2151:6664 / 2151:6759,
 // EN 404 2151:6826 / 2151:6923). Промежуточных фреймов нет: ТЗ → «Документы и 404».
-// Состав: NavBar, Page header (h1 — Р56), тело (Text 3 Black, до 806 px), опциональная кнопка, Footer.
+// Состав: NavBar, Page header (h1 — Р56), тело (Text 3 Black, до 806 px; у структурированных документов на ≥ 1024 ограничения нет — Н103), опциональная кнопка, Footer.
 // Страница передаёт только title и содержимое:
 //   <DocumentPage :title="$t('footer.privacy')" />                       — текст «Документ готовится» (Р19)
 //   <DocumentPage :title="$t('notFound.title')" :button-text="$t('notFound.button')" button-to="/">
@@ -37,7 +37,6 @@ defineProps<{
   /** Только песочница /__kit: NavBar в потоке, а не fixed. */
   staticNav?: boolean
 }>()
-
 </script>
 
 <template>
@@ -53,11 +52,7 @@ defineProps<{
           <slot>
             <template v-if="sections?.length">
               <p v-if="edition" class="document-page__edition">{{ edition }}</p>
-              <section
-                v-for="(section, si) in sections"
-                :key="si"
-                class="document-page__section"
-              >
+              <section v-for="(section, si) in sections" :key="si" class="document-page__section">
                 <!-- Н103: ≥ 1024 — слева h2, справа .document-page__content; < 1024 — друг под другом -->
                 <!-- Н102, временно до В25: h2 на --fs-h5/--lh-h5, вес medium -->
                 <h2 v-if="section.heading" class="document-page__heading">{{ section.heading }}</h2>
@@ -174,23 +169,26 @@ defineProps<{
   display: flex;
 }
 
-/* Н103: документ с заголовками — на ≥ 1024 строки «заголовок | текст», текст на всю оставшуюся ширину (слот 404 — как раньше) */
+/* Н103: структурированный документ — на ≥ 1024 строки «заголовок | текст», текст на всю оставшуюся ширину (слот 404 — как раньше) */
 @media (min-width: 1024px) {
   /* Н103: любой структурированный документ, в том числе без заголовков (согласия): текст всегда в правой колонке,
      левая пустая — все документы выровнены по одной вертикали (поправка 02.12.2026, 150 знаков в строке были тяжелы) */
   .document-page__text--cols {
     max-width: none; /* вместо 806 px (Figma 2151:3421 @1920) */
     /*
-     * TODO(question): new Н103 — подтвердить дизайнеру (В25). Точной аналогии на сайте нет: у Services-сетки колонки
-     * равные, у Footer и ContactsCta — по содержимому. Левая колонка = треть контейнера, зазор — --space-40
-     * (как отступ CaptionHeading справа и боковые поля страниц: 40 @1920 … 24 @1024).
+     * TODO(question): new Н103 — подтвердить дизайнеру (В25). Точной аналогии в сетках сайта нет (Services — равные
+     * колонки, Footer и ContactsCta — по содержимому). Левая колонка = треть текстового блока за вычетом зазора,
+     * calc((100% - gap) / 3) — решение оркестратора. Зазор — --space-40, как padding-right у CaptionHeading
+     * (26 @1024, 30 @1280, 32 @1440, 40 @1920).
      */
     --_dp-gap-cols: var(--space-40);
     --_dp-lead: calc((100% - var(--_dp-gap-cols)) / 3);
   }
 
   .document-page__text--cols .document-page__edition {
-    padding-inline-start: calc(var(--_dp-lead) + var(--_dp-gap-cols)); /* строка редакции — над правой колонкой */
+    padding-inline-start: calc(
+      var(--_dp-lead) + var(--_dp-gap-cols)
+    ); /* строка редакции — над правой колонкой */
   }
 
   .document-page__text--cols .document-page__section {
@@ -203,8 +201,6 @@ defineProps<{
   .document-page__text--cols .document-page__heading {
     grid-column: 1;
     margin: 0;
-    position: sticky;
-    top: var(--_dp-sticky);
   }
 
   .document-page__text--cols .document-page__content {
@@ -224,7 +220,6 @@ defineProps<{
     --_dp-top: 80px; /* Figma 2151:3421 @1920 */
     --_dp-gap: 36px; /* Figma 2151:3573 @1920 */
     --_dp-bottom: 200px; /* Figma 2151:3342 @1920 */
-    --_dp-sticky: 94px; /* заголовок раздела под навбаром: как scroll-margin ContactsCta, NavBar 2064:1472 @1024 (Н17) */
     --_dp-left: 34px; /* Figma 2141:247 @1024 */
     --_dp-right: var(
       --space-60
@@ -234,21 +229,18 @@ defineProps<{
 
 @media (min-width: 1280px) {
   .document-page {
-    --_dp-sticky: 116px; /* NavBar 2063:1514 @1280, Н17 */
     --_dp-left: 40px; /* Figma 2141:257 @1280 */
   }
 }
 
 @media (min-width: 1440px) {
   .document-page {
-    --_dp-sticky: 132px; /* NavBar 2063:1402 @1440, Н17 */
     --_dp-left: 42px; /* Figma 2141:267 @1440 */
   }
 }
 
 @media (min-width: 1920px) {
   .document-page {
-    --_dp-sticky: 176px; /* NavBar 35:2217 @1920, Н17 */
     --_dp-left: var(--space-60); /* Figma 2151:3421 @1920: x=60 */
   }
 }
