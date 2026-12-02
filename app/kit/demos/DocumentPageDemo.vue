@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // Демо песочницы для DocumentPage: document — footer.privacy на обеих локалях; document-long — длинное
-// название footer.consent на обеих локалях (как в PageHeaderDemo, Н80); 404 — notFound.*. Служебный файл /__kit, на сайт не попадает.
+// название footer.consent на обеих локалях (как в PageHeaderDemo, Н80); structured — документ с оглавлением (Н104);
+// structured-plain — без заголовков, без оглавления; 404 — notFound.*. Служебный файл /__kit, на сайт не попадает.
 import DocumentPage from '~/components/DocumentPage.vue'
 
 const props = withDefaults(
-  defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'structured-plain' | 'not-found' }>(),
+  defineProps<{
+    kind?: 'document' | 'document-long' | 'structured' | 'structured-plain' | 'not-found'
+  }>(),
   {
     kind: 'document',
   },
@@ -60,7 +63,7 @@ const sections = [
   },
 ]
 
-// Н103: документ без заголовков разделов (как согласия) — текст в правой колонке, левая пустая
+// Н104: документ без заголовков разделов (как согласия) — без оглавления, текст в той же колонке, что у документа с оглавлением
 const plainSections = sections.map((section) => ({ blocks: section.blocks }))
 
 const title = computed(() => {
