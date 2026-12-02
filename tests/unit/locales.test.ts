@@ -3,6 +3,7 @@ import { baseCompile } from '@intlify/message-compiler'
 import { createI18n } from 'vue-i18n'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { brandNames } from '../../config/site'
 
 // Читаем файлы напрямую: через import плагин i18n в Vitest precompile'ит JSON в AST.
 const read = (l: string) =>
@@ -38,6 +39,10 @@ const SHORT_WORDS =
   /(?<![\p{L}\p{N}_@'’-])(в|во|к|ко|с|со|о|об|у|и|а|но|на|по|за|из|от|до|не|ни|для|без|под|над|при|про) (?=\S)/iu
 
 describe('locales', () => {
+  it('brandNames (alternateName в JSON-LD) совпадают с logo.label словарей (Н107)', () => {
+    expect(brandNames).toEqual({ ru: ru.logo.label, en: en.logo.label })
+  })
+
   it('наборы ключей RU и EN совпадают, кроме RU-только', () => {
     // legal.* — тексты документов (Н102): структура RU и EN разная, сверяем отдельно ниже.
     const notLegal = (k: string) => !k.startsWith('legal.')

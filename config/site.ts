@@ -5,6 +5,9 @@
 /** Домен сайта по умолчанию — «Инфраструктура» → «Переменные окружения» (NUXT_PUBLIC_SITE_URL). */
 export const SITE_URL = 'https://mesto.studio'
 
+/** Название бренда в каждой локали (= logo.label словарей; сверяется тестом) — для alternateName в микроразметке. */
+export const brandNames = { ru: 'МЕСТО', en: 'MESTO' } as const
+
 export type SiteLocale = 'ru' | 'en'
 
 export interface SitePage {

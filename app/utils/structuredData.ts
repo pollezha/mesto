@@ -22,7 +22,10 @@ export interface OrganizationInput {
 }
 
 export interface CaseInput {
-  origin: string
+  /** Адрес главной той же локали (от него строится @id организации). */
+  homeUrl: string
+  /** Название организации в текущей локали. */
+  orgName: string
   name: string
   description: string
   url: string
@@ -43,8 +46,11 @@ function compact<T extends Record<string, unknown>>(obj: T): T {
   ) as T
 }
 
-export const organizationId = (origin: string) => `${origin}/#organization`
-export const websiteId = (origin: string) => `${origin}/#website`
+// @id — от адреса главной текущей локали: RU и EN описывают разные узлы со своими name, url, inLanguage.
+const idBase = (homeUrl: string) =>
+  homeUrl.indexOf('/', homeUrl.indexOf('//') + 2) === -1 ? `${homeUrl}/` : homeUrl
+export const organizationId = (homeUrl: string) => `${idBase(homeUrl)}#organization`
+export const websiteId = (homeUrl: string) => `${idBase(homeUrl)}#website`
 
 export function buildHomeStructuredData(input: OrganizationInput) {
   const { origin, name, lang } = input
@@ -53,7 +59,7 @@ export function buildHomeStructuredData(input: OrganizationInput) {
     '@graph': [
       compact({
         '@type': 'Organization',
-        '@id': organizationId(origin),
+        '@id': organizationId(input.url),
         name,
         alternateName: unique(input.alternateNames).filter((n) => n !== name),
         url: input.url,
@@ -64,11 +70,11 @@ export function buildHomeStructuredData(input: OrganizationInput) {
       }),
       {
         '@type': 'WebSite',
-        '@id': websiteId(origin),
+        '@id': websiteId(input.url),
         name,
         url: input.url,
         inLanguage: lang,
-        publisher: { '@id': organizationId(origin) },
+        publisher: { '@id': organizationId(input.url) },
       },
     ],
   }
@@ -82,7 +88,12 @@ export function buildCaseStructuredData(input: CaseInput) {
     description: input.description,
     url: input.url,
     inLanguage: input.lang,
-    creator: { '@id': organizationId(input.origin) },
+    creator: {
+      '@type': 'Organization',
+      '@id': organizationId(input.homeUrl),
+      name: input.orgName,
+      url: input.homeUrl,
+    },
   })
 }
 

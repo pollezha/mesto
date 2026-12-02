@@ -5,6 +5,8 @@
 // Section: RU 35:5110 @1920, 2109:3814 @1440, 2109:3870 @1280, 2109:3926 @1024, 2058:1363 @768, 35:5824 @380;
 // EN 2110:7349 @1920, 2110:7573 @768, 2110:7630 @380 (EN 1440/1280/1024 в документации не найдены).
 // Состав: NavBar, Page header (h1 «Услуги»), четыре раздела (h2 Heading 3 + карточки h3), CTA с формой, Footer.
+import { serviceBlocks } from '~~/config/services'
+
 const { t } = useI18n()
 usePageSeo({
   title: t('meta.services.title'),
@@ -13,12 +15,7 @@ usePageSeo({
 })
 
 // Порядок карточек — DOM-порядок 1920–768; на 380 в Маркетинге и Интерфейсах обратный (CSS order, без дублей в DOM).
-const blocks = [
-  { id: 'branding', items: ['fullBranding', 'rebranding', 'logo', 'brandbook'] },
-  { id: 'marketing', items: ['communicationStrategy', 'social', 'adCreatives'] },
-  { id: 'interfaces', items: ['platforms', 'mobileApps', 'websites'] },
-  { id: 'support', items: ['consultation', 'support'] },
-] as const
+const blocks = serviceBlocks
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 import { links as siteLinks } from '~~/config/links'
-import { SITE_URL } from '~~/config/site'
+import { serviceBlocks } from '~~/config/services'
+import { SITE_URL, brandNames } from '~~/config/site'
 import {
   buildCaseStructuredData,
   buildHomeStructuredData,
@@ -15,7 +16,7 @@ import {
 // <html lang> ставится глобально в app.vue.
 
 export interface PageSeoOptions {
-  /** Готовый title страницы («Раздел — МЕСТО»). */
+  /** Готовый title страницы (из locales → meta.*.title, с ключевыми словами — Н105). */
   title: string
   /** Meta description; у документов и 404 не передаётся. */
   description?: string
@@ -26,14 +27,6 @@ export interface PageSeoOptions {
   /** JSON-LD: на главной — Organization и WebSite, в кейсе — CreativeWork; на остальных страницах не выводится. */
   schema?: 'home' | 'case'
 }
-
-// Н107: ключи блоков и пунктов услуг словаря services.blocks.* (структура, не тексты) — для knowsAbout.
-const SERVICE_BLOCKS = {
-  branding: ['fullBranding', 'rebranding', 'logo', 'brandbook'],
-  marketing: ['communicationStrategy', 'social', 'adCreatives'],
-  interfaces: ['platforms', 'websites', 'mobileApps'],
-  support: ['consultation', 'support'],
-} as const
 
 const OG_LOCALES = { ru: 'ru_RU', en: 'en_US' } as const
 
@@ -96,14 +89,16 @@ export function usePageSeo(options: PageSeoOptions) {
     const lang = current
     let data: object
     if (options.schema === 'home') {
-      const serviceTitles = Object.entries(SERVICE_BLOCKS).flatMap(([block, items]) => [
-        t(`services.blocks.${block}.title`),
-        ...items.map((item) => t(`services.blocks.${block}.items.${item}.title`)),
+      const serviceTitles = serviceBlocks.flatMap(({ id, items }) => [
+        t(`services.blocks.${id}.title`),
+        ...items.map((item) => t(`services.blocks.${id}.items.${item}.title`)),
       ])
       data = buildHomeStructuredData({
         origin,
         name: t('logo.label'),
-        alternateNames: ['МЕСТО', 'MESTO'],
+        // Названия обеих локалей: словари подгружаются лениво (чужой локали на странице нет), поэтому brandNames из config/site.ts;
+        // совпадение с logo.label проверяет tests/unit/locales.test.ts.
+        alternateNames: [brandNames.ru, brandNames.en],
         url: absolute(localePath('/')),
         email: siteLinks.email.href,
         // Профили площадок; WhatsApp (wa.me) — не профиль, почта — не адрес сайта.
@@ -115,7 +110,8 @@ export function usePageSeo(options: PageSeoOptions) {
       })
     } else {
       data = buildCaseStructuredData({
-        origin,
+        homeUrl: absolute(localePath('/')),
+        orgName: t('logo.label'),
         name: t('case.h1'),
         description: options.description ?? '',
         url: canonical.value,

@@ -18,8 +18,12 @@ const home = buildHomeStructuredData({
 
 describe('structured data', () => {
   it('Organization и WebSite в одном @graph, связаны по @id', () => {
-    const [org, site] = home['@graph'] as unknown as [Record<string, unknown>, Record<string, unknown>]
+    const [org, site] = home['@graph'] as unknown as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ]
     expect(org['@id']).toBe('https://mesto.studio/#organization')
+    expect(site['@id']).toBe('https://mesto.studio/#website')
     expect(org.alternateName).toEqual(['MESTO'])
     expect(org.email).toBe('hello@mesto.studio')
     expect(org.logo).toBe('https://mesto.studio/icon-512.png')
@@ -45,13 +49,19 @@ describe('structured data', () => {
 
   it('CreativeWork ссылается на организацию', () => {
     const work = buildCaseStructuredData({
-      origin: 'https://mesto.studio',
+      homeUrl: 'https://mesto.studio/en',
+      orgName: 'MESTO',
       name: 'Кейс',
       description: '',
       url: 'https://mesto.studio/cases/x',
       lang: 'ru',
     })
-    expect(work.creator).toEqual({ '@id': 'https://mesto.studio/#organization' })
+    expect(work.creator).toEqual({
+      '@type': 'Organization',
+      '@id': 'https://mesto.studio/en#organization',
+      name: 'MESTO',
+      url: 'https://mesto.studio/en',
+    })
     expect('description' in work).toBe(false)
   })
 

@@ -30,7 +30,7 @@ useHead({
   link: [
     ...icons,
     ...[onestLatin400, onestLatin500, onestCyrillic400, onestCyrillic500].map((href) => ({
-        rel: 'preload',
+      rel: 'preload',
       as: 'font' as const,
       type: 'font/woff2',
       href,
