@@ -19,7 +19,7 @@
 export type DocBlock =
   | { type: 'p'; text: string }
   | { type: 'ul'; items: string[] }
-  | { type: 'ol'; items: string[] }
+  | { type: 'ol'; items: string[]; start?: number }
 export type DocSection = { heading?: string; blocks: DocBlock[] }
 
 defineProps<{
@@ -60,7 +60,7 @@ defineProps<{
                   <ul v-else-if="block.type === 'ul'" class="document-page__list">
                     <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
                   </ul>
-                  <ol v-else class="document-page__list">
+                  <ol v-else class="document-page__list" :start="block.start">
                     <li v-for="(item, ii) in block.items" :key="ii">{{ item }}</li>
                   </ol>
                 </template>
@@ -146,6 +146,11 @@ defineProps<{
 
 .document-page__list {
   padding-inline-start: var(--space-36); /* место под маркер «10.» на всех ширинах */
+}
+
+/* Н102, временно до В25: ul сразу после ol — подпункты, сдвиг на тот же --space-36 */
+.document-page__list:is(ol) + .document-page__list:is(ul) {
+  margin-inline-start: var(--space-36);
 }
 
 .document-page__list li + li {

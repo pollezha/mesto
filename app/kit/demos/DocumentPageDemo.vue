@@ -17,7 +17,7 @@ const sections = [
       {
         type: 'p' as const,
         text: ru
-          ? 'Настоящий документ описывает порядок обработки данных. Связаться с оператором: hello@mesto.studio, https://mesto.studio/privacy/very/long/path/without/breaks.'
+          ? 'Настоящий документ описывает порядок обработки данных. Связаться с оператором: hello@mesto.studio, https://mesto.studio/privacy/very/long/path/without/breaks.'
           : 'This document describes how data is processed. Contact the operator: hello@mesto.studio, https://mesto.studio/privacy/very/long/path/without/breaks.',
       },
     ],
@@ -37,9 +37,18 @@ const sections = [
     blocks: [
       {
         type: 'ol' as const,
-        items: ru ? ['получение данных', 'передача оператору', 'удаление по запросу'] : ['receiving data', 'passing to the operator', 'deletion on request'],
+        items: ru ? ['получение данных', 'передача оператору'] : ['receiving data', 'passing to the operator'],
       },
-      { type: 'p' as const, text: ru ? 'Остальное — по запросу.' : 'The rest is on request.' },
+      {
+        type: 'ul' as const,
+        items: ru ? ['только в России', 'по запросу'] : ['Russia only', 'on request'],
+      },
+      {
+        type: 'ol' as const,
+        start: 3,
+        items: ru ? ['удаление по запросу'] : ['deletion on request'],
+      },
+      { type: 'p' as const, text: ru ? 'Остальное — по запросу.' : 'The rest is on request.' },
     ],
   },
 ]
