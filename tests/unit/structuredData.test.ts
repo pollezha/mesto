@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildCaseStructuredData,
+  buildHomeStructuredData,
+  serializeJsonLd,
+} from '../../app/utils/structuredData'
+
+const home = buildHomeStructuredData({
+  origin: 'https://mesto.studio',
+  name: 'МЕСТО',
+  alternateNames: ['МЕСТО', 'MESTO'],
+  url: 'https://mesto.studio',
+  email: 'mailto:hello@mesto.studio',
+  sameAs: ['https://t.me/x', 'https://t.me/x', ''],
+  knowsAbout: ['Брендинг', 'Брендинг', 'Логотип'],
+  lang: 'ru',
+})
+
+describe('structured data', () => {
+  it('Organization и WebSite в одном @graph, связаны по @id', () => {
+    const [org, site] = home['@graph'] as unknown as [Record<string, unknown>, Record<string, unknown>]
+    expect(org['@id']).toBe('https://mesto.studio/#organization')
+    expect(org.alternateName).toEqual(['MESTO'])
+    expect(org.email).toBe('hello@mesto.studio')
+    expect(org.logo).toBe('https://mesto.studio/icon-512.png')
+    expect(org.sameAs).toEqual(['https://t.me/x'])
+    expect(org.knowsAbout).toEqual(['Брендинг', 'Логотип'])
+    expect(site.publisher).toEqual({ '@id': org['@id'] })
+    expect(site.inLanguage).toBe('ru')
+  })
+
+  it('пустые поля не выводятся', () => {
+    const [org] = buildHomeStructuredData({
+      origin: 'https://mesto.studio',
+      name: 'MESTO',
+      alternateNames: ['MESTO'],
+      url: 'https://mesto.studio/en',
+      email: '',
+      sameAs: [],
+      knowsAbout: [],
+      lang: 'en',
+    })['@graph'] as unknown as [Record<string, unknown>, Record<string, unknown>]
+    expect(Object.keys(org)).toEqual(['@type', '@id', 'name', 'url', 'logo'])
+  })
+
+  it('CreativeWork ссылается на организацию', () => {
+    const work = buildCaseStructuredData({
+      origin: 'https://mesto.studio',
+      name: 'Кейс',
+      description: '',
+      url: 'https://mesto.studio/cases/x',
+      lang: 'ru',
+    })
+    expect(work.creator).toEqual({ '@id': 'https://mesto.studio/#organization' })
+    expect('description' in work).toBe(false)
+  })
+
+  it('экранирует < в JSON', () => {
+    const json = serializeJsonLd({ a: '</script><b>' })
+    expect(json).not.toContain('<')
+    expect(JSON.parse(json)).toEqual({ a: '</script><b>' })
+  })
+})

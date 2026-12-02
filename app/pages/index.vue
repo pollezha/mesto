@@ -16,6 +16,7 @@ usePageSeo({
   title: t('meta.home.title'),
   description: t('meta.home.description'),
   alternates: true,
+  schema: 'home',
 })
 
 // Н93 — владелец 30.11.2026: без доводки и экранов во всю высоту — непрерывный поток, как на странице «Услуги» (отменяет Н51/Н82

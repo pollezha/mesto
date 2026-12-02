@@ -16,6 +16,7 @@ usePageSeo({
   title: t('meta.case.title'),
   description: t('meta.case.description'),
   alternates: true,
+  schema: 'case',
 })
 
 const lang = computed<'ru' | 'en'>(() => (locale.value === 'en' ? 'en' : 'ru'))
