@@ -3,9 +3,12 @@
 // название footer.consent на обеих локалях (как в PageHeaderDemo, Н80); 404 — notFound.*. Служебный файл /__kit, на сайт не попадает.
 import DocumentPage from '~/components/DocumentPage.vue'
 
-const props = withDefaults(defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'not-found' }>(), {
-  kind: 'document',
-})
+const props = withDefaults(
+  defineProps<{ kind?: 'document' | 'document-long' | 'structured' | 'not-found' }>(),
+  {
+    kind: 'document',
+  },
+)
 
 const { t, locale } = useI18n()
 
@@ -28,7 +31,9 @@ const sections = [
       { type: 'p' as const, text: ru ? 'Мы обрабатываем:' : 'We process:' },
       {
         type: 'ul' as const,
-        items: ru ? ['имя', 'адрес электронной почты', 'текст обращения'] : ['name', 'email address', 'message text'],
+        items: ru
+          ? ['имя', 'адрес электронной почты', 'текст обращения']
+          : ['name', 'email address', 'message text'],
       },
     ],
   },
@@ -37,11 +42,13 @@ const sections = [
     blocks: [
       {
         type: 'ol' as const,
-        items: ru ? ['получение данных', 'передача оператору'] : ['receiving data', 'passing to the operator'],
+        items: ru
+          ? ['получение данных', 'передача оператору']
+          : ['receiving data', 'passing to the operator'],
       },
       {
         type: 'ul' as const,
-        items: ru ? ['только в России', 'по запросу'] : ['Russia only', 'on request'],
+        items: ru ? ['только в\u00a0России', 'по запросу'] : ['Russia only', 'on request'],
       },
       {
         type: 'ol' as const,
@@ -55,8 +62,7 @@ const sections = [
 
 const title = computed(() => {
   if (props.kind === 'not-found') return t('notFound.title')
-  if (props.kind === 'document-long')
-    return t('footer.consent')
+  if (props.kind === 'document-long') return t('footer.consent')
   return t('footer.privacy')
 })
 </script>
@@ -75,7 +81,7 @@ const title = computed(() => {
     v-else-if="kind === 'structured'"
     static-nav
     :title="t('footer.privacy')"
-    :edition="ru ? 'Редакция от 01.12.2026' : 'Version of 1 December 2026'"
+    :edition="ru ? 'Редакция от\u00a001.12.2026' : 'Version of 1 December 2026'"
     :sections="sections"
   />
   <DocumentPage v-else static-nav :title="title" />

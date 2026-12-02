@@ -355,7 +355,7 @@
           "blocks": [
             {
               "type": "p",
-              "text": "3.1. The form sends your request directly to our request-handling service on the Yandex Cloud platform in Russia. The service stores the request in Yandex Cloud storage in Russia and sends a copy by email to our working mailbox hello{'@'}mesto.studio with Google LLC (USA). Stored requests are deleted automatically after 3 years. The email is sent from the Operator's service mailbox with Google LLC (USA), which also keeps a copy of it. The email is sent from the Operator's service mailbox with Google LLC (USA), which also keeps a copy of it."
+              "text": "3.1. The form sends your request directly to our request-handling service on the Yandex Cloud platform in Russia. The service stores the request in Yandex Cloud storage in Russia and sends a copy by email to our working mailbox hello{'@'}mesto.studio with Google LLC (USA). Stored requests are deleted automatically after 3 years. The email is sent from the Operator's service mailbox with Google LLC (USA), which also keeps a copy of it."
             },
             {
               "type": "p",
@@ -449,7 +449,7 @@
                 "Data: my name; my email address or Telegram username; the information I provided in the project description.",
                 "Purpose: reviewing my request, contacting me to discuss the project, preparing and sending me a cooperation proposal.",
                 "Actions: collection, recording, systematisation, accumulation, storage, clarification, retrieval, use, transfer (provision, access), blocking, deletion and destruction, with or without automation.",
-                "Storage and transfer: my data is stored on the Yandex Cloud platform in Russia. I agree that a copy of my data is sent to the Operator's working mailbox with Google LLC (USA), meaning it is transferred abroad, including to a country that does not ensure adequate protection of personal data subjects' rights. Persons processing my data on the Operator's behalf: Yandex.Cloud LLC (16 Lva Tolstogo St., Moscow 119021, Russia); Google LLC (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA). My data will not be disclosed to the general public.",
+                "Storage and transfer: my data is stored on the Yandex Cloud platform in Russia. I agree that a copy of my data is sent to the Operator's mailboxes with Google LLC (USA), meaning it is transferred abroad, including to a country that does not ensure adequate protection of personal data subjects' rights. Persons processing my data on the Operator's behalf: Yandex.Cloud LLC (16 Lva Tolstogo St., Moscow 119021, Russia); Google LLC (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA). My data will not be disclosed to the general public.",
                 "Term: this consent is valid until the purpose of processing is achieved, but for no longer than 3 years after I submit the request or after my last communication with the Operator, or until I withdraw it.",
                 "Withdrawal: I may withdraw my consent at any time by emailing hello{'@'}mesto.studio. The Operator will then stop processing and destroy my data within 30 days unless the law requires otherwise.",
                 "I have read the Privacy Policy (https://mesto.studio/en/privacy), including my rights as a personal data subject."
