@@ -16,15 +16,27 @@ const htmlLang = computed(() => {
   return (typeof current === 'object' && current.language) || locale.value
 })
 
+// Н106 — решение владельца 02.12.2026: фавикон рисуем сами по знаку «М» из логотипа (файлы в public/), вместо ожидания дизайнера (Р41, В3).
+const icons = [
+  { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'icon', type: 'image/png', sizes: '120x120', href: '/favicon-120.png' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/site.webmanifest' },
+]
+
 useHead({
   htmlAttrs: { lang: htmlLang },
-  link: [onestLatin400, onestLatin500, onestCyrillic400, onestCyrillic500].map((href) => ({
-    rel: 'preload',
-    as: 'font',
-    type: 'font/woff2',
-    href,
-    crossorigin: 'anonymous' as const,
-  })),
+  link: [
+    ...icons,
+    ...[onestLatin400, onestLatin500, onestCyrillic400, onestCyrillic500].map((href) => ({
+        rel: 'preload',
+      as: 'font' as const,
+      type: 'font/woff2',
+      href,
+      crossorigin: 'anonymous' as const,
+    })),
+  ],
 })
 </script>
 
