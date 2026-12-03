@@ -39,6 +39,8 @@ const props = defineProps<{
   buttonTo?: string
   /** Только песочница /__kit: NavBar в потоке, а не fixed. */
   staticNav?: boolean
+  /** Только песочница /__kit: свёрнутое оглавление (< 1024) раскрыто при загрузке. Страницы не передают. */
+  tocOpen?: boolean
 }>()
 
 const slots = useSlots()
@@ -61,56 +63,91 @@ const toc = computed(() =>
 )
 
 // ---------- Н104: подсветка текущего раздела ----------
-// Текущий — последний раздел, верх которого поднялся выше линии чтения (треть окна сверху). Наблюдатель срабатывает,
-// когда верх раздела пересекает эту линию (нижняя граница корня сдвинута на 2/3 окна). До первого раздела — без подсветки.
+// Линия чтения — там, где встаёт заголовок после перехода из оглавления: scroll-margin-top раздела (зона навбара, Н17)
+// в пикселях окна плюс небольшой запас. Текущий — последний раздел, чей верх поднялся до линии; до первого — без подсветки.
+// Внизу страницы, куда короткие последние разделы до линии не доезжают, — последний раздел, верх которого виден.
+// Пересчёт — по прокрутке и изменению размера окна (через requestAnimationFrame).
 // На сервере и до монтирования активного нет — разметка SSR и первого рендера клиента одинакова; без JS оглавление
 // просто без подсветки. TODO(question): new Н104
-const READING_LINE = 1 / 3
+const READING_LINE_RESERVE = 8 // px окна — запас под округление позиции после плавной прокрутки
+const SETTLE_MS = 150 // нет scroll-событий столько — прокрутка закончилась (браузеры без scrollend)
 const active = ref<string | null>(null)
-let observer: IntersectionObserver | null = null
+let frame = 0
+// Переход из оглавления: пока прокрутка не закончилась, активен пункт, по которому кликнули
+let lockedId: string | null = null
+let settleTimer: ReturnType<typeof setTimeout> | undefined
 
 function updateActive() {
-  const line = window.innerHeight * READING_LINE // getBoundingClientRect — в пикселях окна (Н50, utils/siteZoom.ts)
+  frame = 0
+  if (lockedId) return
+  const ids = toc.value.map((item) => item.id)
+  const els = ids.map((id) => document.getElementById(id))
+  const first = els[0]
+  if (!first) return
+  // getBoundingClientRect — в пикселях окна, scroll-margin-top — в локальных (до zoom, Н50, utils/siteZoom.ts)
+  const margin = (Number.parseFloat(getComputedStyle(first).scrollMarginTop) || 0) * siteZoom()
+  const line = margin + READING_LINE_RESERVE
   let current: string | null = null
-  for (const { id } of toc.value) {
-    const el = document.getElementById(id)
-    if (!el || el.getBoundingClientRect().top > line) break
-    current = id
+  els.forEach((el, i) => {
+    if (el && el.getBoundingClientRect().top <= line) current = ids[i] ?? null
+  })
+  const root = document.documentElement
+  if (window.scrollY + window.innerHeight >= root.scrollHeight - 2) {
+    els.forEach((el, i) => {
+      if (el && el.getBoundingClientRect().top < window.innerHeight) current = ids[i] ?? null
+    })
   }
   active.value = current
 }
 
-function observe() {
-  observer?.disconnect()
-  observer = null
-  if (!structured.value || !toc.value.length || typeof IntersectionObserver === 'undefined') {
-    active.value = null
+function schedule() {
+  if (lockedId) {
+    // прокрутка к разделу ещё идёт — ждём её конца (scrollend или тишина SETTLE_MS)
+    clearTimeout(settleTimer)
+    settleTimer = setTimeout(unlock, SETTLE_MS)
     return
   }
-  observer = new IntersectionObserver(updateActive, {
-    rootMargin: `0px 0px -${(1 - READING_LINE) * 100}% 0px`,
-  })
-  for (const { id } of toc.value) {
-    const el = document.getElementById(id)
-    if (el) observer.observe(el)
-  }
-  updateActive()
+  if (!frame) frame = requestAnimationFrame(updateActive)
 }
 
-onMounted(observe)
-watch(toc, () => nextTick(observe))
+// Конец перехода: подсветка остаётся на выбранном пункте до следующей прокрутки пользователем
+function unlock() {
+  clearTimeout(settleTimer)
+  lockedId = null
+}
+
+function onScrollEnd() {
+  if (lockedId) unlock()
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', schedule, { passive: true })
+  window.addEventListener('scrollend', onScrollEnd)
+  window.addEventListener('resize', schedule)
+  updateActive()
+})
+watch(toc, () => nextTick(updateActive))
 onBeforeUnmount(() => {
-  observer?.disconnect()
-  observer = null
+  window.removeEventListener('scroll', schedule)
+  window.removeEventListener('scrollend', onScrollEnd)
+  window.removeEventListener('resize', schedule)
+  if (frame) cancelAnimationFrame(frame)
+  clearTimeout(settleTimer)
 })
 
 // Переход по ссылке оглавления: плавно, без движения при prefers-reduced-motion (useScrollTo); с учётом scroll-margin.
 // Адрес получает #section-<n> без новой записи истории (состояние роутера сохраняется); фокус — на заголовок раздела,
 // чтобы Tab и читалка продолжали с него. Ctrl/Cmd-клик — как обычная ссылка. Без JS — обычный переход по якорю.
 function onTocClick(event: MouseEvent, id: string) {
-  if (isModifiedClick(event)) return
-  if (!scrollToId(id)) return
+  if (isModifiedClick(event) || !document.getElementById(id)) return
   event.preventDefault()
+  // Н104: подсветить выбранный пункт сразу и не пересчитывать, пока идёт прокрутка (иначе у короткого раздела
+  // подсвечивается сосед); прокрутки нет вовсе (раздел уже на месте) — блокировка снимается по таймеру
+  lockedId = id
+  active.value = id
+  clearTimeout(settleTimer)
+  settleTimer = setTimeout(unlock, SETTLE_MS * 2)
+  scrollToId(id)
   history.replaceState(history.state, '', `#${id}`)
   document.getElementById(id)?.querySelector('h2')?.focus({ preventScroll: true })
 }
@@ -147,7 +184,7 @@ function onTocClick(event: MouseEvent, id: string) {
           <div class="document-page__text document-page__text--doc">
             <p v-if="edition" class="document-page__edition">{{ edition }}</p>
             <!-- Н104: < 1024 — свёрнутое оглавление над текстом, без JS -->
-            <details v-if="toc.length" class="document-page__toc-m">
+            <details v-if="toc.length" class="document-page__toc-m" :open="tocOpen || undefined">
               <summary class="document-page__toc-summary">
                 {{ $t('document.toc') }}
                 <ArrowIcon class="document-page__toc-arrow" />
@@ -251,9 +288,6 @@ function onTocClick(event: MouseEvent, id: string) {
  * Межстрочный безразмерный 1.6 (исследование: 1,5–1,75) — Н104, подтвердить дизайнеру.
  */
 .document-page__text--doc {
-  /* Н104, исследование 02.12.2026: 70–75 знаков. ch — ширина «0», у Onest она шире средней буквы: замер на 1024…1920
-     58ch = ≈ 70 знаков RU и ≈ 80 EN в полной строке (68–72ch дали бы 82–84 RU / 93–96 EN) */
-  max-width: 58ch;
   min-width: 0;
   line-height: 1.6;
 }
@@ -334,7 +368,8 @@ function onTocClick(event: MouseEvent, id: string) {
 }
 
 /* Полоса слева, как у оглавлений Яндекса и GitHub: дорожка Gray 300, у текущего раздела — Blue 500.
-   Толщина 2px на экране — как обводка фокуса (base.css, Р46); на ≥ 1024 делится на zoom (Н50), иначе 1 px. */
+   Толщина — 2 px на экране (Н104, подтвердить дизайнеру). На < 1024 zoom = 1, это 2px; на ≥ 1024 делится на zoom
+   (Н50): 2px × 0.8 округлялись бы до 1 px. */
 .document-page__toc-list {
   --_dp-toc-rule: calc(2px / var(--site-zoom));
 
@@ -361,19 +396,18 @@ function onTocClick(event: MouseEvent, id: string) {
     border-color 300ms ease-out;
 }
 
-/* Фокус с клавиатуры (Р46, Н98): обводка внутрь — у прокручиваемой колонки она не обрезается */
-.document-page__toc-link:focus-visible {
-  outline-offset: calc(-1 * var(--_dp-toc-rule));
-}
+/* Фокус с клавиатуры — стандартная обводка base.css (Р46: 2 px, отступ 2 px); место под неё у прокручиваемой
+   колонки ≥ 1024 — см. --_dp-focus-room */
 
 .document-page__toc-link--active {
   border-inline-start-color: var(--color-blue-500);
   color: var(--color-black);
 }
 
+/* Hover только с мышью (Р62): Brand Blue/500, 300 мс ease-out (transition выше), как ссылки футера */
 @media (pointer: fine) {
   .document-page__toc-link:hover {
-    color: var(--color-black);
+    color: var(--color-blue-500);
   }
 }
 
@@ -446,7 +480,8 @@ function onTocClick(event: MouseEvent, id: string) {
   /*
    * Н104: колонки «оглавление | текст». TODO(question): new Н104 — подтвердить дизайнеру (В25).
    * Ширина оглавления — --space-280 + --space-80: 234 / 270 / 288 / 360 на 1024 / 1280 / 1440 / 1920,
-   * на экране (zoom 0.8, Н50) 187 / 216 / 230 / 288 px — в диапазоне 240–300 исследования на 1440–1920.
+   * на экране (zoom 0.8, Н50) 187 / 216 / 230 / 288 px. В диапазон 240–300 из исследования попадает только 1920;
+   * на 1024–1440 колонка уже (подтвердить дизайнеру).
    * Зазор — --space-80 (52 / 60 / 64 / 80). Левый край оглавления — по краю заголовка Page header (ТЗ «Документы и 404»).
    * Документ без заголовков: оглавления нет, текст во второй колонке на том же x.
    */
@@ -459,21 +494,33 @@ function onTocClick(event: MouseEvent, id: string) {
 
   .document-page__text--doc {
     grid-column: 2;
+    /* Н104, исследование 02.12.2026: 70–75 знаков. ch — ширина «0», у Onest она шире средней буквы: замер на 1024…1920
+       58ch = ≈ 70 знаков RU и ≈ 80 EN в полной строке (68–72ch дали бы 82–84 RU / 93–96 EN).
+       < 1024 — одна колонка, как было (806 px, Figma 2151:3421 @1920) */
+    max-width: 58ch;
   }
 
   /*
-   * Липкое оглавление. Капсула навбара (по центру, Н48) с колонкой по x не пересекается ни на одной ширине ≥ 1024:
-   * правый край колонки 268 / 310 / 330 / 420, левый край капсулы ≈ 369 / 495 / 569 / 780 (локальные px; замер RU/EN 02.12.2026),
-   * поэтому top — небольшой, как верхний паддинг Page header (--space-40), без учёта навбара.
-   * Выше окна — своя прокрутка. Высота окна — с учётом zoom (Н50).
+   * Липкое оглавление. Капсула навбара — по центру, ширина по содержимому (Figma 2064:1472 @1024 — 545,
+   * 2063:1514 @1280 — 611, 2063:1402 @1440 — 665, 35:2217 @1920 — 844; NavBar.vue); с колонкой по x не пересекается
+   * ни на одной ширине ≥ 1024: правый край колонки 268 / 310 / 330 / 420, левый край капсулы ≈ 369 / 495 / 569 / 780
+   * (локальные px; замер RU/EN 02.12.2026). Поэтому top — небольшой, как верхний паддинг Page header (--space-40),
+   * без учёта навбара. Выше окна — своя прокрутка. Высота окна — с учётом zoom (Н50).
+   * Р46: обводка фокуса ссылок (2 px + отступ 2 px, base.css) выходит за ссылку на 4 px — прокручиваемая колонка
+   * получает такой внутренний отступ и сдвигается на него же отрицательным полем: x и y пунктов не меняются.
    */
   .document-page__toc--aside {
+    --_dp-focus-room: calc(2px + 2px); /* обводка + отступ, base.css :focus-visible (Р46) */
+
     display: block;
     grid-column: 1;
     grid-row: 1;
     position: sticky;
-    top: var(--space-40);
-    max-height: calc(100vh / var(--site-zoom) - 2 * var(--space-40));
+    top: calc(var(--space-40) - var(--_dp-focus-room));
+    box-sizing: border-box;
+    max-height: calc(100vh / var(--site-zoom) - 2 * var(--space-40) + 2 * var(--_dp-focus-room));
+    margin: calc(-1 * var(--_dp-focus-room));
+    padding: var(--_dp-focus-room);
     overflow: auto;
   }
 
