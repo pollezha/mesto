@@ -10,6 +10,14 @@
       "problemMatcher": []
     },
     {
+      // Для телефона в той же сети: http://<IP компьютера>:3000
+      "label": "dev для телефона (--host)",
+      "type": "shell",
+      "command": "npm run dev -- --host",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
       "label": "build (MESTO_KIT=1)",
       "type": "npm",
       "script": "build",

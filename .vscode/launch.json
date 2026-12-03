@@ -17,6 +17,14 @@
       }
     },
     {
+      // Для телефона в той же сети: http://<IP компьютера>:3000 (IP — ipconfig, IPv4 Wi-Fi)
+      "name": "Nuxt: dev для телефона (--host)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --host",
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "Nuxt: preview (сборка с /__kit)",
       "type": "node-terminal",
       "request": "launch",
