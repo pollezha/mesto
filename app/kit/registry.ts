@@ -569,6 +569,11 @@ export const kit: KitEntry[] = [
         props: { kind: 'structured' },
       },
       {
+        label: 'Document · structured, contents opened (Н104, < 1024)',
+        props: { kind: 'structured-toc-open' },
+        widths: [768, 380],
+      },
+      {
         label: 'Document · structured, no headings (Н104: no contents)',
         props: { kind: 'structured-plain' },
       },

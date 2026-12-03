@@ -1,12 +1,19 @@
 <script setup lang="ts">
 // Демо песочницы для DocumentPage: document — footer.privacy на обеих локалях; document-long — длинное
 // название footer.consent на обеих локалях (как в PageHeaderDemo, Н80); structured — документ с оглавлением (Н104);
+// structured-toc-open — то же с раскрытым «Содержанием» (< 1024, prop tocOpen только для песочницы);
 // structured-plain — без заголовков, без оглавления; 404 — notFound.*. Служебный файл /__kit, на сайт не попадает.
 import DocumentPage from '~/components/DocumentPage.vue'
 
 const props = withDefaults(
   defineProps<{
-    kind?: 'document' | 'document-long' | 'structured' | 'structured-plain' | 'not-found'
+    kind?:
+      | 'document'
+      | 'document-long'
+      | 'structured'
+      | 'structured-toc-open'
+      | 'structured-plain'
+      | 'not-found'
   }>(),
   {
     kind: 'document',
@@ -84,8 +91,9 @@ const title = computed(() => {
     {{ t('notFound.text') }}
   </DocumentPage>
   <DocumentPage
-    v-else-if="kind === 'structured'"
+    v-else-if="kind === 'structured' || kind === 'structured-toc-open'"
     static-nav
+    :toc-open="kind === 'structured-toc-open'"
     :title="t('footer.privacy')"
     :edition="ru ? 'Редакция от\u00a001.12.2026' : 'Version of 1 December 2026'"
     :sections="sections"
