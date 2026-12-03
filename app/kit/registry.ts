@@ -131,7 +131,11 @@ export const kit: KitEntry[] = [
       { label: 'Heading · home.services.title', props: { text: 'services' } },
       // Н61: на < 1024 с номером раздела и линией (на ≥ 1024 номера нет)
       // номер — из словаря (home.projects.num), как на сайте; виден только < 1024
-      { label: 'Heading · с номером (Н61)', props: { text: 'projects', withNum: true }, widths: [768, 380] },
+      {
+        label: 'Heading · с номером (Н61)',
+        props: { text: 'projects', withNum: true },
+        widths: [768, 380],
+      },
     ],
   },
   {
@@ -560,9 +564,17 @@ export const kit: KitEntry[] = [
     variants: [
       { label: 'Document', props: { kind: 'document' } },
       { label: 'Document · long title', props: { kind: 'document-long' } },
-      { label: 'Document · structured', props: { kind: 'structured' } },
       {
-        label: 'Document · structured, no headings (Н103: text in right column)',
+        label: 'Document · structured (Н104: contents on the left)',
+        props: { kind: 'structured' },
+      },
+      {
+        label: 'Document · structured, contents opened (Н104, < 1024)',
+        props: { kind: 'structured-toc-open' },
+        widths: [768, 380],
+      },
+      {
+        label: 'Document · structured, no headings (Н104: no contents)',
         props: { kind: 'structured-plain' },
       },
       { label: '404', props: { kind: 'not-found' } },

@@ -58,7 +58,8 @@
     "decline": "Decline"
   },
   "document": {
-    "placeholder": "This document is being prepared"
+    "placeholder": "This document is being prepared",
+    "toc": "Contents"
   },
   "notFound": {
     "title": "Page not found",
