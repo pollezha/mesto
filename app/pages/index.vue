@@ -362,8 +362,10 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     display: block;
   }
 
+  /* Н65, владелец 07.12.2026: чуть больше воздуха, чтобы читалось как перебивка — среднее --space-200 и --space-280
+     (240 @1920 вместо 200, как в Typing); боковые поля — как в Typing */
   .home .home__typing-d {
-    padding: var(--space-200) var(--space-40); /* как в Typing */
+    padding: calc((var(--space-200) + var(--space-280)) / 2) var(--space-40);
     font-size: var(--fs-txt-1);
     line-height: var(--lh-txt-1);
     overflow-wrap: normal;
@@ -398,9 +400,10 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
      (--space-80 и --space-200), промежуточной ступени нет (≈ 73 / 84 / 90 / 112 px карточки на экране после zoom);
      надпись — по центру видимой зоны, между низом навбара и верхом подписи «Проекты»: верхнее поле hero = низ капсулы навбара
      (--_hm-scroll-margin − нижнее поле --_hm-nav-pad, Н17) + поле раздела «Проекты» (--_hm-pad-top), box-sizing не даёт hero вырасти.
-     Н50: единицы окна делим на --site-zoom. TODO(question): new Н100 */
+     Н50: единицы окна делим на --site-zoom. Владелец 07.12.2026: «Проекты» на первом экране занимают многовато — hero выше,
+     край карточки — нижняя ступень --space-80 (≈ 42 / 48 / 51 / 64 px на экране). TODO(question): new Н100 */
   .home {
-    --_hm-peek: calc((var(--space-80) + var(--space-200)) / 2);
+    --_hm-peek: var(--space-80);
     --_hm-hero-top: calc(
       var(--_hm-scroll-margin) - var(--_hm-nav-pad) + var(--_hm-pad-top)
     ); /* Н100: низ капсулы навбара + симметричное поле у подписи */
