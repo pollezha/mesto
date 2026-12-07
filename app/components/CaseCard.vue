@@ -29,19 +29,6 @@ const { locale } = useI18n()
 // Н25 — решение владельца 20.11.2026: кейс 1 — eager (на 380/768 в первом экране, LCP), остальные lazy.
 const imgLoading = computed(() => props.loading ?? (props.n === 1 ? 'eager' : 'lazy'))
 
-// Н83: ширина карточки кейса 1 в локальных px для расчёта высоты (--cc-w, только ≥ 1024; ниже не используется).
-const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
-onMounted(() => {
-  if (props.n !== 1) return
-  const node = (el.value && '$el' in el.value ? el.value.$el : el.value) as HTMLElement | null
-  if (!node) return
-  const set = () => node.style.setProperty('--cc-w', `${node.offsetWidth}px`)
-  set()
-  const ro = new ResizeObserver(set)
-  ro.observe(node)
-  onBeforeUnmount(() => ro.disconnect())
-})
-
 const NuxtLinkLocale = resolveComponent('NuxtLinkLocale')
 
 // Р31: страница кейса. Только кейс 1 — ссылка.
@@ -53,7 +40,6 @@ const rootProps = computed(() => (props.n === 1 ? { to: '/cases/pharmacy-rebrand
   <component
     :is="root"
     v-bind="rootProps"
-    ref="el"
     class="case-card"
     :class="[`case-card--${n}`, { 'case-card--en': locale === 'en' }]"
   >
@@ -205,7 +191,7 @@ const rootProps = computed(() => (props.n === 1 ? { to: '/cases/pharmacy-rebrand
 
   /* Н47 — владелец 24.11.2026: кейс 1 по высоте окна — уменьшается только фото, ширина и текст как во фрейме
      Высота карточки = min(пропорциональная, окно − зазор сверху и снизу (как между карточками, --space-48)).
-     --cc-u — одна единица фрейма в px (доля ширины карточки), --cc-h — итоговая высота карточки. */
+     --cc-u — одна единица фрейма как доля ширины карточки в % (Н109), --cc-h — итоговая высота карточки. */
   .case-card {
     --cc-pad-y: var(--space-48);
     --cc-screen-h: calc(100vh / var(--site-zoom)); /* Н47, Н50 */
@@ -229,9 +215,13 @@ const rootProps = computed(() => (props.n === 1 ? { to: '/cases/pharmacy-rebrand
     --cc-avail-h-1: calc(
       var(--cc-screen-h) - var(--cc-pad-y) - var(--cc-top-reserve, var(--cc-pad-y))
     );
-    /* Н83 — владелец 27.11.2026: без cqw — в Safari под zoom они считаются иначе (карточки в 0,8 раза меньше).
-       --cc-w — ширина карточки в локальных px (offsetWidth, ResizeObserver в script); без JS — ширина Layout. */
-    --cc-u: calc(var(--cc-w, calc(var(--cc-layout) * 1px)) / var(--cc-layout));
+    /* Н83, Н47 — симптом сообщил владелец 07.12.2026 («первый кейс сначала увеличен, потом уменьшается»), способ — решение разработки,
+       TODO(question): new Н109. Единица фрейма — доля ширины карточки в процентах, без JS и без cqw (Safari под zoom
+       считает cqw иначе, Н83). Пользовательские свойства держат % нерешённым до места использования; --cc-u, --cc-h,
+       --cc-pad и --cc-feat-iw используются только в width и margin прямых детей карточки (фото и текст) — а проценты
+       в width и во всех margin считаются от ширины блока-родителя, т. е. самой карточки (padding 0). Поэтому размер верен
+       с первой отрисовки, до и после гидрации, с любой полосой прокрутки (раньше: ResizeObserver + запасная ширина). */
+    --cc-u: calc(100% / var(--cc-layout));
     --cc-h: min(calc(var(--cc-feat-h) * var(--cc-u)), var(--cc-avail-h-1));
     --cc-pad: calc(var(--cc-feat-text-x) * var(--cc-u));
     --cc-min-text: 34%; /* Н60: минимум колонки текста — доля ширины карточки (название ≤ 2 строк); % ширины, Н83 */
