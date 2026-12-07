@@ -68,6 +68,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   titleObserver?.disconnect()
   panelObserver?.disconnect()
+  for (const a of running) a.cancel()
 })
 
 // Пункты панели (ключи словаря home.services.blocks.<type>.items.<id>), порядок как в «Контенте»
@@ -111,92 +112,165 @@ const photoSizes = '(min-width: 1920px) 1880px, 100vw'
 
 // ---------- Переключение ----------
 // Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением на всех ширинах, текст не налезает на фото. Если раскрытый блок не
-// помещается в окне, страница прокручивается ОДНОВРЕМЕННО с ростом высоты, а не после неё: нет второго рывка. Конечное положение
-// считается заранее пробным раскрытием без перехода (в том же кадре, без отрисовки). Верх блока при росте не сдвигается, поэтому цель
-// известна сразу. Владелец 07.12.2026 («на телефоне дёргается»): прокрутка — встроенная плавная браузера, а не покадровая из скрипта
-// (на телефонах она идёт не в такт отрисовке). При закрытии прокрутки нет. Reduced motion — мгновенно.
+// помещается в окне, страница прокручивается ОДНОВРЕМЕННО с раскрытием (встроенная плавная прокрутка браузера), а не после него.
+// При закрытии прокрутки нет. Reduced motion — мгновенно.
+// Владелец 07.12.2026 («на телефоне микроподёргивания»): высота блока больше не анимируется — каждый кадр перестраивал всю страницу
+// ниже. Высота меняется сразу, а движение — только сдвигами (transform/translate, их ведёт видеочип): блок-окно поднимается на разницу
+// высот, его содержимое опускается на столько же (шторка открывается снизу), всё, что ниже блока, сдвигается назад и съезжает на место.
+// isOpen — состояние (aria, затемнение, панель, пункты), expanded — высота в раскладке (при закрытии меняется в конце движения).
+const expanded = ref(props.initialOpen)
+const innerEl = ref<HTMLElement | null>(null)
+let running: Animation[] = []
+let settle: (() => void) | null = null
+
 function reduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
-/** Куда прокрутить, чтобы раскрытый блок оказался в окне; null — прокрутка не нужна. Вызывать до смены isOpen. */
-function planReveal(root: HTMLElement): { y0: number; y1: number } | null {
-  root.style.transition = 'none'
-  root.classList.add('services-block--open')
-  let plan: { y0: number; y1: number } | null = null
+/** Всё, что в документе ниже блока: следующие соседи блока и всех его предков (кроме fixed/sticky — навбар, баннер). */
+function followers(root: HTMLElement): HTMLElement[] {
+  const list: HTMLElement[] = []
+  for (
+    let node: HTMLElement | null = root;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    for (let el = node.nextElementSibling; el; el = el.nextElementSibling) {
+      if (!(el instanceof HTMLElement)) continue
+      const pos = getComputedStyle(el).position
+      if (pos !== 'fixed' && pos !== 'sticky') list.push(el)
+    }
+  }
+  return list
+}
+/** Сдвиг: блок-окно на -d, содержимое на +d, всё ниже на -d (d — разница высот в локальных px, Н50) — и обратно. */
+function slide(root: HTMLElement, inner: HTMLElement, d: number, opening: boolean): Animation[] {
+  const opts: KeyframeAnimationOptions = { duration: 300, easing: 'ease-out', fill: 'forwards' }
+  const order = <T,>(from: T, to: T): T[] => (opening ? [from, to] : [to, from])
+  return [
+    root.animate({ transform: order(`translateY(${-d}px)`, 'none') }, opts),
+    inner.animate({ transform: order(`translateY(${d}px)`, 'none') }, opts),
+    ...followers(root).map((el) => el.animate({ translate: order(`0 ${-d}px`, '0 0') }, opts)),
+  ]
+}
+/** Довести текущее движение до конца мгновенно (повторный клик во время анимации). */
+function settleNow() {
+  const done = settle
+  settle = null
+  done?.()
+}
+function run(anims: Animation[], onEnd: () => void) {
+  running = anims
+  settle = () => {
+    onEnd()
+    for (const a of running) a.cancel()
+    running = []
+  }
+  anims[0]?.finished.then(
+    () => {
+      if (running === anims) settleNow()
+    },
+    () => {},
+  )
+}
+async function open(root: HTMLElement, inner: HTMLElement) {
+  // Навбар показан (пришли снизу) — раскрытый блок отступает от верха на его зону; скрыт — зоны нет.
+  // Класс навбара читаем напрямую: управлять им из блока нельзя (Н48 — окно тишины после клика не меняет его состояние).
+  // Связь с NavBar.vue: блок читает класс `navbar--hidden` у `.navbar`; при переименовании класса править и здесь.
+  const nav = document.querySelector('.navbar')
+  const shown = !!nav && !nav.classList.contains('navbar--hidden')
+  root.style.setProperty('--_nav', shown ? 'var(--_hm-scroll-margin, 0px)' : '0px')
+  const h0 = root.getBoundingClientRect().height
+  isOpen.value = true
+  expanded.value = true
+  await nextTick()
+  // Дальше — в той же задаче, до отрисовки: раскладка уже раскрытая, сдвиги возвращают прежний вид
   const rect = root.getBoundingClientRect()
+  let target: number | null = null
   if (!(rect.top >= 0 && rect.bottom <= window.innerHeight)) {
     const y0 = window.scrollY
     // целевая позиция браузера с учётом scroll-margin-top и zoom (Н50): примерить мгновенно и вернуть в том же кадре
     root.scrollIntoView({ block: 'start', behavior: 'instant' })
-    const y1 = window.scrollY
+    if (Math.abs(window.scrollY - y0) >= 1) target = window.scrollY
     window.scrollTo({ top: y0, behavior: 'instant' })
-    if (Math.abs(y1 - y0) >= 1) plan = { y0, y1 }
   }
-  root.classList.remove('services-block--open')
-  void root.offsetHeight // зафиксировать закрытое состояние как «до» для перехода
-  root.style.transition = ''
-  return plan
+  if (!reduced()) run(slide(root, inner, (rect.height - h0) / siteZoom(), true), () => {})
+  if (target !== null) window.scrollTo({ top: target, behavior: reduced() ? 'instant' : 'smooth' })
+}
+function close(root: HTMLElement, inner: HTMLElement, head: HTMLElement) {
+  isOpen.value = false
+  if (reduced()) {
+    expanded.value = false
+    return
+  }
+  const d = (root.getBoundingClientRect().height - head.getBoundingClientRect().height) / siteZoom()
+  run(slide(root, inner, d, false), () => {
+    expanded.value = false
+  })
 }
 function toggle() {
   const root = rootEl.value
-  let plan: { y0: number; y1: number } | null = null
-  if (!isOpen.value && root) {
-    // Навбар показан (пришли снизу) — раскрытый блок отступает от верха на его зону; скрыт — зоны нет.
-    // Класс навбара читаем напрямую: управлять им из блока нельзя (Н48 — окно тишины после клика не меняет его состояние).
-    // Связь с NavBar.vue: блок читает класс `navbar--hidden` у `.navbar`; при переименовании класса править и здесь.
-    const nav = document.querySelector('.navbar')
-    const shown = !!nav && !nav.classList.contains('navbar--hidden')
-    root.style.setProperty('--_nav', shown ? 'var(--_hm-scroll-margin, 0px)' : '0px')
-    plan = planReveal(root)
+  const inner = innerEl.value
+  const head = toggleEl.value?.closest<HTMLElement>('.services-block__head')
+  settleNow()
+  if (!root || !inner || !head) {
+    isOpen.value = !isOpen.value
+    expanded.value = isOpen.value
+    return
   }
-  isOpen.value = !isOpen.value
-  if (!plan) return
-  window.scrollTo({ top: plan.y1, behavior: reduced() ? 'instant' : 'smooth' })
+  if (isOpen.value) close(root, inner, head)
+  else void open(root, inner)
 }
 </script>
 
 <template>
-  <div ref="rootEl" class="services-block" :class="{ 'services-block--open': isOpen }">
-    <!-- Фото-фон, alt="" (Р70); закрытое состояние — с затемнением Alpha/Black 50, раскрытое — без -->
-    <div class="services-block__media" aria-hidden="true">
-      <img
-        class="services-block__img"
-        :srcset="openedPhoto.srcset"
-        :sizes="photoSizes"
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-      <span class="services-block__shade" />
-    </div>
-
-    <div class="services-block__head">
-      <h3 class="services-block__title">
-        <!-- Вся верхняя полоса — кнопка: ::after растянут на шапку -->
-        <button
-          ref="toggleEl"
-          type="button"
-          class="services-block__toggle"
-          :aria-expanded="isOpen ? 'true' : 'false'"
-          :aria-controls="panelId"
-          @click="toggle"
-        >
-          {{ t(`${base}.title`) }}
-        </button>
-      </h3>
-    </div>
-
-    <!-- Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением; 07.12.2026: панель стоит на своём месте
-         внизу раскрытого блока и открывается шторкой вместе с фото; всегда непрозрачная, поэтому текст не налезает на фото -->
-    <div class="services-block__drawer">
-      <div :id="panelId" ref="panelEl" class="services-block__panel">
-        <CaptionItem
-          v-for="id in items"
-          :key="id"
-          class="services-block__item"
-          :title="t(`${base}.items.${id}.title`)"
-          :text="t(`${base}.items.${id}.text`)"
+  <div
+    ref="rootEl"
+    class="services-block"
+    :class="{ 'services-block--open': isOpen, 'services-block--expanded': expanded }"
+  >
+    <!-- Содержимое блока; при раскрытии/закрытии сдвигается навстречу блоку-окну (шторка без анимации высоты) -->
+    <div ref="innerEl" class="services-block__inner">
+      <!-- Фото-фон, alt="" (Р70); закрытое состояние — с затемнением Alpha/Black 50, раскрытое — без -->
+      <div class="services-block__media" aria-hidden="true">
+        <img
+          class="services-block__img"
+          :srcset="openedPhoto.srcset"
+          :sizes="photoSizes"
+          alt=""
+          loading="lazy"
+          decoding="async"
         />
+        <span class="services-block__shade" />
+      </div>
+
+      <div class="services-block__head">
+        <h3 class="services-block__title">
+          <!-- Вся верхняя полоса — кнопка: ::after растянут на шапку -->
+          <button
+            ref="toggleEl"
+            type="button"
+            class="services-block__toggle"
+            :aria-expanded="isOpen ? 'true' : 'false'"
+            :aria-controls="panelId"
+            @click="toggle"
+          >
+            {{ t(`${base}.title`) }}
+          </button>
+        </h3>
+      </div>
+
+      <!-- Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением; 07.12.2026: панель стоит на своём месте
+         внизу раскрытого блока и открывается шторкой вместе с фото; всегда непрозрачная, поэтому текст не налезает на фото -->
+      <div class="services-block__drawer">
+        <div :id="panelId" ref="panelEl" class="services-block__panel">
+          <CaptionItem
+            v-for="id in items"
+            :key="id"
+            class="services-block__item"
+            :title="t(`${base}.items.${id}.title`)"
+            :text="t(`${base}.items.${id}.text`)"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -207,8 +281,8 @@ function toggle() {
  * Значения по ширинам — из экранов главной RU (эталон — экран, Р3), EN — та же геометрия (Р75):
  * 1920 35:2210 (+ мастер 8:443 / 8:411), 1440 2063:1396 / 2063:1395, 1280 2063:1508 / 2063:1507,
  * 1024 2064:1466 / 2064:1465, 768 2064:1578 / 2064:1577, 380 35:2505 / 35:2504.
- * База — 380; ступени 768, 1024, 1280, 1440, 1920. Анимация раскрытия — 300 мс ease-out, меняется высота
- * блока, затемнение гаснет, панель появляется (решение владельца 20.11.2026 (Н22)).
+ * База — 380; ступени 768, 1024, 1280, 1440, 1920. Анимация раскрытия — 300 мс ease-out: блок открывается шторкой
+ * (сдвигами, без анимации высоты — владелец 07.12.2026), затемнение гаснет, пункты проявляются (Н22, Н59).
  */
 .services-block {
   /* Mobile, 380 */
@@ -237,9 +311,6 @@ function toggle() {
 
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   box-sizing: border-box;
   width: 100%;
   height: calc(var(--_closed-h) + var(--_extra));
@@ -247,8 +318,7 @@ function toggle() {
   overflow: hidden;
   scroll-margin-top: calc(
     var(--_vmargin) + var(--_nav)
-  ); /* верх раскрытого блока у верха окна с полем и зоной показанного навбара (planReveal) */
-  transition: height var(--_ease);
+  ); /* верх раскрытого блока у верха окна с полем и зоной показанного навбара (open) */
 }
 
 @supports (height: 100svh) {
@@ -257,8 +327,18 @@ function toggle() {
   }
 }
 
-.services-block--open {
+/* Высота меняется сразу, без перехода: движение — сдвигами из скрипта (владелец 07.12.2026, см. «Переключение») */
+.services-block--expanded {
   height: calc(var(--_open-eff) + var(--_extra));
+}
+
+/* Содержимое блока. Свои скругление и обрезка: во время раскрытия блок-окно поднято, и верхние углы скругляет содержимое */
+.services-block__inner {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 /* Обводка фокуса на весь блок (ТЗ → «Общие правила» п. 8: у блоков услуг есть обводка, Р46) */
