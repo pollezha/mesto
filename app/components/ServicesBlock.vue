@@ -146,11 +146,22 @@ function followers(root: HTMLElement): HTMLElement[] {
 function slide(root: HTMLElement, inner: HTMLElement, d: number, opening: boolean): Animation[] {
   const opts: KeyframeAnimationOptions = { duration: 300, easing: 'ease-out', fill: 'forwards' }
   const order = <T,>(from: T, to: T): T[] => (opening ? [from, to] : [to, from])
-  return [
+  const anims = [
     root.animate({ transform: order(`translateY(${-d}px)`, 'none') }, opts),
     inner.animate({ transform: order(`translateY(${d}px)`, 'none') }, opts),
     ...followers(root).map((el) => el.animate({ translate: order(`0 ${-d}px`, '0 0') }, opts)),
   ]
+  // Владелец 08.12.2026 («фото дёргается при первом открытии»): окно и содержимое сдвигаются навстречу, и фото стоит на месте,
+  // только если оба сдвига идут кадр в кадр. Общее время старта — телефон не запустит их с разницей в кадр, пока готовит слои.
+  const start = document.timeline.currentTime
+  for (const a of anims) a.startTime = start
+  return anims
+}
+/** Владелец 08.12.2026 (компьютер: «фото дёргается при первом открытии»): закрытый блок показывает полоску фото, и браузер готовит
+ *  только её; остальное он распаковывал в первом кадре раскрытия. Фото распаковывается заранее — при наведении и касании. */
+function warmPhoto() {
+  const img = rootEl.value?.querySelector('img')
+  if (img?.complete) img.decode().catch(() => {})
 }
 /** Довести текущее движение до конца мгновенно (повторный клик во время анимации). */
 function settleNow() {
@@ -187,11 +198,12 @@ async function open(root: HTMLElement, inner: HTMLElement) {
   const rect = root.getBoundingClientRect()
   let target: number | null = null
   if (!(rect.top >= 0 && rect.bottom <= window.innerHeight)) {
-    const y0 = window.scrollY
-    // целевая позиция браузера с учётом scroll-margin-top и zoom (Н50): примерить мгновенно и вернуть в том же кадре
-    root.scrollIntoView({ block: 'start', behavior: 'instant' })
-    if (Math.abs(window.scrollY - y0) >= 1) target = window.scrollY
-    window.scrollTo({ top: y0, behavior: 'instant' })
+    // Верх блока у верха окна с полем scroll-margin-top (в локальных px — умножаем на zoom, Н50). Считается, а не примеряется
+    // мгновенной прокруткой туда и обратно: в iOS Safari промежуточное положение могло попасть в кадр (владелец 08.12.2026).
+    const margin = parseFloat(getComputedStyle(root).scrollMarginTop) * siteZoom()
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    const y = Math.min(max, Math.max(0, window.scrollY + rect.top - margin))
+    if (Math.abs(y - window.scrollY) >= 1) target = y
   }
   if (!reduced()) run(slide(root, inner, (rect.height - h0) / siteZoom(), true), () => {})
   if (target !== null) window.scrollTo({ top: target, behavior: reduced() ? 'instant' : 'smooth' })
@@ -227,6 +239,8 @@ function toggle() {
     ref="rootEl"
     class="services-block"
     :class="{ 'services-block--open': isOpen, 'services-block--expanded': expanded }"
+    @pointerenter="warmPhoto"
+    @pointerdown="warmPhoto"
   >
     <!-- Содержимое блока; при раскрытии/закрытии сдвигается навстречу блоку-окну (шторка без анимации высоты) -->
     <div ref="innerEl" class="services-block__inner">
@@ -339,6 +353,13 @@ function toggle() {
   isolation: isolate;
   border-radius: inherit;
   overflow: hidden;
+}
+
+/* Владелец 08.12.2026 («фото дёргается при первом открытии»): окно и содержимое двигаются при раскрытии — браузер заранее держит
+   их на своих слоях и отрисовывает фото целиком, а не только видимую полоску закрытого блока */
+.services-block,
+.services-block__inner {
+  will-change: transform;
 }
 
 /* Обводка фокуса на весь блок (ТЗ → «Общие правила» п. 8: у блоков услуг есть обводка, Р46) */
