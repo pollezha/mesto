@@ -20,10 +20,11 @@ export type LinkLocale = 'ru' | 'en'
 
 // «Контент» → «Составы ссылок в футере» (порядок как в документе).
 // Последним пунктом колонки документов — «Настройки cookie» (Р61), это не ссылка-адрес.
+// Н108 — владелец 07.12.2026: почты в EN-футере нет (как в RU; она в блоке с формой над футером). TODO(question): new Н108
 export const footerLinks = {
   ru: ['behance', 'dprofile', 'designers', 'telegram'],
-  en: ['telegram', 'whatsapp', 'email', 'behance', 'medium', 'instagram'],
-} as const satisfies Record<LinkLocale, readonly LinkKey[]>
+  en: ['telegram', 'whatsapp', 'behance', 'medium', 'instagram'],
+} as const satisfies Record<LinkLocale, readonly SocialKey[]>
 
 // «Контакты» → socials.links (Р11). RU — одна колонка, как набор RU-футера;
 // EN — две колонки («Компоненты» → Info card): Behance, Medium, Instagram и Telegram, WhatsApp.

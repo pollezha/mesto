@@ -7,7 +7,7 @@
 // 1024 — 2064:1471 / 2066:1787, 768 — 2064:1583 / 2066:1964, 380 — 2046:1065 / 2046:1936, 1920 EN — 52:15898.
 // Вордмарк внизу — декоративный вектор, не ссылка (Р69). Одинаков на всех страницах той же ширины (Р76).
 import { links, footerLinks } from '~~/config/links'
-import type { LinkKey } from '~~/config/links'
+import type { SocialKey } from '~~/config/links'
 
 const props = withDefaults(
   defineProps<{
@@ -39,25 +39,15 @@ function openCookieSettings(): void {
   emit('open-cookie-settings')
 }
 
-interface ContactItem {
-  key: LinkKey
-  label: string
-  href: string
-  external: boolean
-}
-
-function toItem(key: LinkKey): ContactItem {
-  if (key === 'email') {
-    // Почта — mailto, в той же вкладке; подпись — из словаря.
-    return { key, label: t('email'), href: links.email.href, external: false }
-  }
-  return { key, label: links[key].label, href: links[key].href, external: true }
-}
-
 // «Контент» → «Составы ссылок в футере». Н68: и RU, и EN — один список под заголовком
-// (EN: Telegram, WhatsApp, почта, Behance, Medium, Instagram; в Figma EN две подколонки).
-const contactItems = computed<ContactItem[]>(() =>
-  footerLinks[isRu.value ? 'ru' : 'en'].map((key) => toItem(key)),
+// (EN: Telegram, WhatsApp, Behance, Medium, Instagram; в Figma EN две подколонки). Н108: почты в EN-футере нет.
+// Все пункты — соцсети и мессенджеры, открываются в новой вкладке (Р33).
+const contactItems = computed(() =>
+  footerLinks[isRu.value ? 'ru' : 'en'].map((key: SocialKey) => ({
+    key,
+    label: links[key].label,
+    href: links[key].href,
+  })),
 )
 
 // «Документы»: RU — три документа, EN — Privacy Policy и Consent (Н80, владелец 27.11.2026). В той же вкладке.
@@ -83,12 +73,7 @@ const documents = computed(() =>
           <p :id="contactsId" class="footer__title">{{ t('footer.contacts') }}</p>
           <ul class="footer__list" :aria-labelledby="contactsId">
             <li v-for="item in contactItems" :key="item.key">
-              <a
-                class="footer__link"
-                :href="item.href"
-                :target="item.external ? '_blank' : undefined"
-                :rel="item.external ? 'noopener' : undefined"
-              >
+              <a class="footer__link" :href="item.href" target="_blank" rel="noopener">
                 {{ item.label }}
               </a>
             </li>
