@@ -68,7 +68,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   titleObserver?.disconnect()
   panelObserver?.disconnect()
-  cancelAnimationFrame(scrollFrame)
 })
 
 // Пункты панели (ключи словаря home.services.blocks.<type>.items.<id>), порядок как в «Контенте»
@@ -112,25 +111,12 @@ const photoSizes = '(min-width: 1920px) 1880px, 100vw'
 
 // ---------- Переключение ----------
 // Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением на всех ширинах, текст не налезает на фото. Если раскрытый блок не
-// помещается в окне, страница прокручивается ОДНОВРЕМЕННО с ростом высоты (те же 300 мс и та же кривая ease-out), а не после
-// неё: нет второго рывка. Конечное положение считается заранее пробным раскрытием без перехода (в том же кадре, без отрисовки).
-// При закрытии прокрутки нет. Reduced motion — мгновенно.
-let scrollFrame = 0
+// помещается в окне, страница прокручивается ОДНОВРЕМЕННО с ростом высоты, а не после неё: нет второго рывка. Конечное положение
+// считается заранее пробным раскрытием без перехода (в том же кадре, без отрисовки). Верх блока при росте не сдвигается, поэтому цель
+// известна сразу. Владелец 07.12.2026 («на телефоне дёргается»): прокрутка — встроенная плавная браузера, а не покадровая из скрипта
+// (на телефонах она идёт не в такт отрисовке). При закрытии прокрутки нет. Reduced motion — мгновенно.
 function reduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-// cubic-bezier(0, 0, 0.58, 1) — это CSS-значение ease-out: прокрутка идёт синхронно с transition высоты
-function easeOut(x: number): number {
-  let lo = 0
-  let hi = 1
-  for (let i = 0; i < 24; i++) {
-    const t = (lo + hi) / 2
-    const bx = 3 * (1 - t) * t * t * 0.58 + t * t * t
-    if (bx < x) lo = t
-    else hi = t
-  }
-  const t = (lo + hi) / 2
-  return 3 * (1 - t) * t * t + t * t * t
 }
 /** Куда прокрутить, чтобы раскрытый блок оказался в окне; null — прокрутка не нужна. Вызывать до смены isOpen. */
 function planReveal(root: HTMLElement): { y0: number; y1: number } | null {
@@ -151,29 +137,6 @@ function planReveal(root: HTMLElement): { y0: number; y1: number } | null {
   root.style.transition = ''
   return plan
 }
-function runScroll(plan: { y0: number; y1: number }) {
-  const { y0, y1 } = plan
-  let start = 0
-  const cancel = () => {
-    cancelAnimationFrame(scrollFrame)
-    scrollFrame = 0
-  }
-  window.addEventListener('touchstart', cancel, { once: true, passive: true })
-  window.addEventListener('wheel', cancel, { once: true, passive: true })
-  const step = (now: number) => {
-    if (!start) start = now
-    const k = Math.min(1, (now - start) / 300)
-    window.scrollTo({ top: y0 + (y1 - y0) * easeOut(k), behavior: 'instant' })
-    if (k < 1) scrollFrame = requestAnimationFrame(step)
-    else {
-      scrollFrame = 0
-      window.removeEventListener('touchstart', cancel)
-      window.removeEventListener('wheel', cancel)
-    }
-  }
-  cancelAnimationFrame(scrollFrame)
-  scrollFrame = requestAnimationFrame(step)
-}
 function toggle() {
   const root = rootEl.value
   let plan: { y0: number; y1: number } | null = null
@@ -188,11 +151,7 @@ function toggle() {
   }
   isOpen.value = !isOpen.value
   if (!plan) return
-  if (reduced()) {
-    window.scrollTo({ top: plan.y1, behavior: 'instant' })
-    return
-  }
-  nextTick(() => runScroll(plan))
+  window.scrollTo({ top: plan.y1, behavior: reduced() ? 'instant' : 'smooth' })
 }
 </script>
 
@@ -227,8 +186,8 @@ function toggle() {
       </h3>
     </div>
 
-    <!-- Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением. Панель — «ящик» под шапкой: прижата к
-         нижней кромке блока, едет вместе с ней, обрезается шапкой; всегда непрозрачная, поэтому текст не налезает на фото -->
+    <!-- Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением; 07.12.2026: панель стоит на своём месте
+         внизу раскрытого блока и открывается шторкой вместе с фото; всегда непрозрачная, поэтому текст не налезает на фото -->
     <div class="services-block__drawer">
       <div :id="panelId" ref="panelEl" class="services-block__panel">
         <CaptionItem
@@ -420,12 +379,16 @@ function toggle() {
 
 /* ---------- Белая панель с пунктами ----------
    Н59 — владелец 02.12.2026: раскрытие и закрытие одним плавным движением на всех ширинах, текст не налезает на фото.
-   Окно-ящик — от низа шапки до низа блока (overflow: hidden); панель прижата к низу и едет вместе с нижней кромкой блока,
-   без проявления прозрачностью: фото и текст никогда не накладываются. */
+   Владелец 07.12.2026 («некрасиво открывается с текстом»): панель больше не едет за нижней кромкой из-под шапки. Она, как и фото,
+   стоит на месте раскрытого блока — область под шапкой высотой раскрытого блока, панель прижата к её низу; растущий блок
+   (overflow: hidden) открывает фото и панель одной шторкой. Пункты проявляются (прозрачность и небольшой подъём) с задержкой,
+   при закрытии гаснут сразу. Панель непрозрачная: фото и текст никогда не накладываются. */
 .services-block__drawer {
   position: absolute;
-  inset: calc(var(--_closed-h) + var(--_extra)) 0 0;
-  overflow: hidden;
+  top: calc(var(--_closed-h) + var(--_extra));
+  right: 0;
+  left: 0;
+  height: calc(var(--_open-eff) - var(--_closed-h));
 }
 
 .services-block__panel {
@@ -449,6 +412,18 @@ function toggle() {
 
 .services-block__item {
   width: 100%;
+  opacity: 0;
+  translate: 0 var(--space-20);
+  transition:
+    opacity var(--_ease),
+    translate var(--_ease);
+}
+
+/* владелец 07.12.2026: текст проявляется, когда шторка уже открывает панель (треть хода раскрытия) */
+.services-block--open .services-block__item {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 100ms;
 }
 
 /* ---------- 768 (Mobile) ---------- */
