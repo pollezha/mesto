@@ -407,11 +407,19 @@ const serviceTypes = ['branding', 'marketing', 'interfaces', 'support'] as const
     --_hm-hero-top: calc(
       var(--_hm-scroll-margin) - var(--_hm-nav-pad) + var(--_hm-pad-top)
     ); /* Н100: низ капсулы навбара + симметричное поле у подписи */
+    /* Н100, дизайнер 07.12.2026: центр — по видимым буквам, а не по строкам: от низа капсулы до верха строчных = от низа
+       выносных («у») до верха прописных «Проекты». Сдвиг вверх = половина разницы этих зазоров при центровке по строкам.
+       Метрики Onest (em): ascent 0.97, descent 0.305, x-height 0.53125, cap 0.71875, выносной «у» 0.234375 —
+       0.368125 = ascent − descent + «у» − x-height (надпись), 0.38625 = cap − (ascent − descent) / 2 (подпись) */
+    --_hm-optical: calc(
+      (0.368125 * var(--fs-h3) / var(--site-zoom) + 0.38625 * var(--fs-h5) - var(--lh-h5) / 2) / 2
+    );
   }
 
   .home .home__hero :deep(.hero-gif) {
     box-sizing: border-box;
-    padding-top: var(--_hm-hero-top);
+    padding-top: calc(var(--_hm-hero-top) - var(--_hm-optical));
+    padding-bottom: var(--_hm-optical);
     height: calc(
       100vh / var(--site-zoom) - var(--_hm-pad-top) - var(--_hm-cap-h) - var(--_hm-gap) -
         var(--_hm-peek)
