@@ -16,7 +16,7 @@ usePageSeo({
   title: t('meta.case.title'),
   description: t('meta.case.description'),
   alternates: true,
-  breadcrumbs: { name: t('case.h1'), projects: true },
+  breadcrumbs: { name: t('case.h1') },
   schema: 'case',
 })
 

@@ -69,12 +69,11 @@ describe('structured data', () => {
   it('BreadcrumbList: порядок, position с 1, абсолютные адреса (RU)', () => {
     const data = buildBreadcrumbStructuredData([
       { name: 'МЕСТО', url: 'https://mesto.studio' },
-      { name: 'Проекты', url: 'https://mesto.studio#projects' },
       { name: 'Кейс', url: 'https://mesto.studio/cases/pharmacy-rebranding' },
     ])
     expect(data['@type']).toBe('BreadcrumbList')
-    expect(data.itemListElement.map((i) => i.position)).toEqual([1, 2, 3])
-    expect(data.itemListElement.map((i) => i.name)).toEqual(['МЕСТО', 'Проекты', 'Кейс'])
+    expect(data.itemListElement.map((i) => i.position)).toEqual([1, 2])
+    expect(data.itemListElement.map((i) => i.name)).toEqual(['МЕСТО', 'Кейс'])
     expect(data.itemListElement.every((i) => i.item.startsWith('https://'))).toBe(true)
   })
 
