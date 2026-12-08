@@ -235,6 +235,99 @@ export function formatLead(lead: LeadInput, consentVersion = ''): string {
 
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
 
+// TODO(question): new Н111 — отступление от Р54 («письмо — простой текст»): к тексту добавлена HTML-версия
+// (multipart/alternative), текст остаётся запасным и не меняется. Владелец 08.12.2026: «делай».
+// Вёрстка письма: только таблицы и инлайн-стили, без внешних файлов (картинок, шрифтов, CSS по ссылке):
+// в письме персональные данные, внешний запрос сообщил бы стороннему серверу о прочтении (Р18, Р42).
+// Цвета — из app/assets/tokens.css (переменные в почте не работают, значения прописаны, рядом имя токена).
+// Фон у карточки и цвет текста у каждого блока заданы явно — почтовые клиенты с тёмной темой не опираются на белый.
+const MAIL_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+const MAIL_BLUE = '#2848ff' // --color-blue-500
+const MAIL_BLACK = '#202020' // --color-black
+const MAIL_GRAY = '#737373' // --color-gray-700
+const MAIL_LINE = '#e8e8e8' // --color-gray-200
+const MAIL_CARD = '#ffffff' // --color-extra-white
+const MAIL_PAGE = '#fdfdfd' // --color-white
+// Типографика и отступы — числовые значения токенов app/assets/tokens.css ступени 768 (CSS-переменные в почте не работают;
+// ступень 768 выбрана за размер, подходящий письму). Веса: --fw-regular 400 и --fw-medium 500, других нет.
+// Н111: вид письма ждёт ответа дизайнера, кегли подобраны по токенам сайта.
+const MAIL_FS_TITLE = '24px' // --fs-h5
+const MAIL_LH_TITLE = '28px' // --lh-h5
+const MAIL_FS_BRAND = '18px' // --fs-caption-1
+const MAIL_LH_BRAND = '22px' // --lh-caption-1
+const MAIL_FS_VALUE = '18px' // --fs-txt-3
+const MAIL_LH_VALUE = '22px' // --lh-txt-3
+const MAIL_FS_LABEL = '16px' // --fs-txt-4
+const MAIL_LH_LABEL = '20px' // --lh-txt-4
+const MAIL_FW_REGULAR = 400 // --fw-regular
+const MAIL_FW_MEDIUM = 500 // --fw-medium
+const MAIL_SP_8 = '5px' // --space-8
+const MAIL_SP_20 = '12px' // --space-20
+const MAIL_SP_24 = '14px' // --space-24
+const MAIL_SP_40 = '24px' // --space-40
+const MAIL_RADIUS = '12px' // --radius-12
+// Н111: ширина карточки 600 px — решение Н111, а не макет (в Figma письма нет)
+const MAIL_CARD_WIDTH = 600
+
+// Экранирование значений посетителя: имя, контакт, сообщение, страница не должны давать HTML в письме.
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+// Состав и порядок полей — как в formatLead (Р54, Н88). Тексты служебные, письмо всегда по-русски, в словари не идут.
+export function formatLeadHtml(lead: LeadInput, consentVersion = ''): string {
+  const version = consentVersion.trim()
+  const contact = lead.contact.trim()
+  // mailto: только для значения, похожего на e-mail; телеграм и телефоны не угадываем
+  const contactHtml = EMAIL_RE.test(contact)
+    ? `<a href="mailto:${escapeHtml(contact)}" style="color:${MAIL_BLUE};text-decoration:underline;">${escapeHtml(lead.contact)}</a>`
+    : escapeHtml(lead.contact)
+  const messageHtml =
+    lead.message.trim() === '' ? '—' : escapeHtml(lead.message).replace(/\r\n|\r|\n/g, '<br>')
+  const rows: [string, string][] = [
+    ['Имя', escapeHtml(lead.name)],
+    ['Контакт', contactHtml],
+    ['Сообщение', messageHtml],
+    [
+      'Согласие на обработку персональных данных',
+      `да${version === '' ? '' : ` (редакция от ${escapeHtml(version)})`}`,
+    ],
+  ]
+  if (lead.locale === 'ru') rows.push(['Рассылка', lead.newsletter ? 'да' : 'нет'])
+  rows.push(['Язык', lead.locale.toUpperCase()], ['Страница', escapeHtml(lead.page)])
+  const rowsHtml = rows
+    .map(
+      ([label, value], i) =>
+        `<tr><td style="padding:${MAIL_SP_20} ${MAIL_SP_40};${i === 0 ? '' : `border-top:1px solid ${MAIL_LINE};`}background-color:${MAIL_CARD};">` +
+        `<div style="font-family:${MAIL_FONT};font-size:${MAIL_FS_LABEL};line-height:${MAIL_LH_LABEL};font-weight:${MAIL_FW_REGULAR};color:${MAIL_GRAY};">${label}</div>` +
+        `<div style="font-family:${MAIL_FONT};font-size:${MAIL_FS_VALUE};line-height:${MAIL_LH_VALUE};font-weight:${MAIL_FW_REGULAR};color:${MAIL_BLACK};word-break:break-word;">${value}</div>` +
+        `</td></tr>`,
+    )
+    .join('')
+  return (
+    `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<meta name="color-scheme" content="light"><title>Новая заявка с mesto.studio</title></head>` +
+    `<body style="margin:0;padding:0;background-color:${MAIL_PAGE};">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${MAIL_PAGE};">` +
+    `<tr><td align="center" style="padding:${MAIL_SP_40} ${MAIL_SP_20};background-color:${MAIL_PAGE};">` +
+    // карточка по центру, скругление --radius-12; ширина — Н111
+    `<table role="presentation" width="${MAIL_CARD_WIDTH}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${MAIL_CARD_WIDTH}px;background-color:${MAIL_CARD};border:1px solid ${MAIL_LINE};border-radius:${MAIL_RADIUS};border-collapse:separate;overflow:hidden;">` +
+    `<tr><td style="padding:${MAIL_SP_40} ${MAIL_SP_40} ${MAIL_SP_8};background-color:${MAIL_CARD};">` +
+    `<div style="font-family:${MAIL_FONT};font-size:${MAIL_FS_BRAND};line-height:${MAIL_LH_BRAND};font-weight:${MAIL_FW_MEDIUM};color:${MAIL_BLUE};">МЕСТО</div>` +
+    `<div style="padding-top:${MAIL_SP_20};font-family:${MAIL_FONT};font-size:${MAIL_FS_TITLE};line-height:${MAIL_LH_TITLE};font-weight:${MAIL_FW_MEDIUM};color:${MAIL_BLACK};">Новая заявка с mesto.studio</div>` +
+    `</td></tr>` +
+    `<tr><td style="padding:${MAIL_SP_24} 0 0;background-color:${MAIL_CARD};">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rowsHtml}</table>` +
+    `</td></tr></table></td></tr></table></body></html>`
+  )
+}
+
 // dns.lookup сам тайм-аута не имеет — ограничиваем тем же сроком, что и SMTP-соединение.
 async function lookupWithTimeout(host: string, family: number, timeoutMs: number) {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -308,6 +401,11 @@ export async function sendMail(lead: LeadInput, text: string): Promise<void> {
         to: env.mailTo,
         subject: MAIL_SUBJECT,
         text,
+        // text остаётся запасным (Р54): со вторым телом nodemailer собирает multipart/alternative
+        // Внимание (Н88/Н102): текст получил consentVersion от вызывающего (serverEnv().consentVersion), а HTML берёт то же
+        // значение здесь же из serverEnv(). Если вызывающий передаст в formatLead другую редакцию, строка согласия
+        // в тексте и в HTML одного письма разойдётся — а это юридически значимая строка. Менять вместе.
+        html: formatLeadHtml(lead, env.consentVersion),
         ...(EMAIL_RE.test(contact) ? { replyTo: contact } : {}),
       })
       return

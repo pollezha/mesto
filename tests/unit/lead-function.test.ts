@@ -189,6 +189,10 @@ describe('cloud/lead-function: запись и письмо', () => {
       'Согласие на обработку персональных данных: да (редакция от 01.12.2026)',
     )
     expect(mail.text).not.toContain(IP)
+    // Н111: HTML-версия идёт вместе с текстом, редакция согласия в обеих
+    expect(mail.html).toContain('<table')
+    expect(mail.html).toContain('(редакция от 01.12.2026)')
+    expect(mail.html).not.toContain(IP)
     expect(errSpy).not.toHaveBeenCalled()
   })
 

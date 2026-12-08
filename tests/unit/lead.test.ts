@@ -594,11 +594,12 @@ describe('POST /api/lead', () => {
       )
     })
 
-    it('письмо: простой текст, тема, получатель', async () => {
+    it('письмо: текст (запасной) и HTML, тема, получатель', async () => {
       await send(valid)
       const mail = mailArg(0)
       expect(typeof mail.text).toBe('string')
-      expect(mail.html).toBeUndefined()
+      // Н111: HTML — дополнение, text остаётся запасным
+      expect(typeof mail.html).toBe('string')
       expect(mail.subject).toBe('Заявка с сайта mesto.studio')
       expect(mail.to).toBe('hello@mesto.test')
       expect(mail.from).toBe('site@mesto.test')
@@ -697,6 +698,78 @@ describe('POST /api/lead', () => {
       expect(mailArg(1).replyTo).toBeUndefined()
       await send({ ...valid, contact: 'a@b.c\r\nBcc: x@y.z' })
       expect(mailArg(2).replyTo).toBeUndefined()
+    })
+  })
+
+  // Н111: HTML-версия письма — дополнение к тексту Р54
+  describe('HTML-версия письма (Н111)', () => {
+    const htmlOf = (call = 0) => mailArg(call).html as string
+    const stripTags = (h: string) =>
+      h
+        .replace(/<br>/g, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+
+    it('в вызове sendMail есть и text, и html, тема прежняя', async () => {
+      await send(valid)
+      expect(typeof mailArg(0).text).toBe('string')
+      expect(htmlOf()).toContain('<table')
+      expect(mailArg(0).subject).toBe('Заявка с сайта mesto.studio')
+    })
+
+    it('значения посетителя экранируются, сырой тег не проходит', async () => {
+      const evil = '<b>x</b>&"\''
+      await send({ ...valid, name: evil, contact: evil, message: evil, page: `/${evil}` })
+      const html = htmlOf()
+      expect(html).not.toContain('<b>')
+      expect(html).toContain('&lt;b&gt;x&lt;/b&gt;&amp;&quot;&#39;')
+    })
+
+    it('переводы строк в сообщении — <br>', async () => {
+      await send({ ...valid, message: 'a\r\nb\nc' })
+      expect(htmlOf()).toContain('a<br>b<br>c')
+    })
+
+    it('контакт-почта — mailto, остальное — просто текст', async () => {
+      await send(valid)
+      expect(htmlOf(0)).toContain('href="mailto:anna@example.com"')
+      await send({ ...valid, contact: '@anna_tg' })
+      expect(htmlOf(1)).not.toContain('href=')
+      expect(htmlOf(1)).toContain('@anna_tg')
+    })
+
+    it('поля те же и в том же порядке, что в тексте', async () => {
+      setEnv({ ...ENV, CONSENT_VERSION: '01.12.2026' })
+      await send(valid)
+      const labels = (mailText() as string)
+        .split('\n')
+        .slice(1)
+        .map((l) => l.slice(0, l.indexOf(': ')))
+      const plain = stripTags(htmlOf())
+      let from = 0
+      for (const label of labels) {
+        const at = plain.indexOf(label, from)
+        expect(at, label).toBeGreaterThanOrEqual(from)
+        from = at + label.length
+      }
+      expect(htmlOf()).toContain('Новая заявка с mesto.studio')
+      expect(htmlOf()).toContain('(редакция от 01.12.2026)')
+      expect(htmlOf()).toContain('#2848ff')
+    })
+
+    it('EN: без строки «Рассылка», как и в тексте', async () => {
+      await send({ ...valid, locale: 'en', newsletter: true })
+      expect(htmlOf()).not.toContain('Рассылка')
+      expect(mailText()).not.toContain('Рассылка')
+    })
+
+    it('без внешних файлов', async () => {
+      await send(valid)
+      expect(htmlOf()).not.toMatch(/<(img|link|script|style)\b|url\(|src=|https?:\/\//i)
     })
   })
 
