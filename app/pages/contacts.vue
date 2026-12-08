@@ -10,6 +10,7 @@ usePageSeo({
   title: t('meta.contacts.title'),
   description: t('meta.contacts.description'),
   alternates: true,
+  breadcrumbs: { name: t('nav.contacts') },
 })
 </script>
 

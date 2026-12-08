@@ -4,6 +4,7 @@ const { t } = useI18n()
 usePageSeo({
   title: t('meta.document.title', { name: t('footer.privacy') }),
   alternates: true,
+  breadcrumbs: { name: t('footer.privacy') },
 })
 const doc = useLegalDoc('privacy')
 </script>

@@ -5,6 +5,7 @@ definePageMeta({ i18n: { locales: ['ru'] } })
 usePageSeo({
   title: t('meta.document.title', { name: t('footer.newsletter') }),
   alternates: false,
+  breadcrumbs: { name: t('footer.newsletter') },
 })
 const doc = useLegalDoc('newsletter')
 </script>

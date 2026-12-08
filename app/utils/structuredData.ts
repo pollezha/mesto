@@ -32,6 +32,12 @@ export interface CaseInput {
   lang: string
 }
 
+export interface BreadcrumbItem {
+  name: string
+  /** Абсолютный адрес пункта. */
+  url: string
+}
+
 const unique = (items: string[]) => [...new Set(items.map((s) => s.trim()).filter(Boolean))]
 
 /** Убирает пустые строки и массивы — «отсутствие пустых полей». */
@@ -95,6 +101,20 @@ export function buildCaseStructuredData(input: CaseInput) {
       url: input.homeUrl,
     },
   })
+}
+
+/** BreadcrumbList: пункты по порядку, position с 1; последний — текущая страница. */
+export function buildBreadcrumbStructuredData(items: BreadcrumbItem[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  }
 }
 
 /** JSON для <script type="application/ld+json">: `<` экранируется, чтобы текст не закрыл тег. */

@@ -2,6 +2,7 @@ import { links as siteLinks } from '~~/config/links'
 import { serviceBlocks } from '~~/config/services'
 import { SITE_URL, brandNames } from '~~/config/site'
 import {
+  buildBreadcrumbStructuredData,
   buildCaseStructuredData,
   buildHomeStructuredData,
   serializeJsonLd,
@@ -13,6 +14,7 @@ import {
 // noindex — у 404; Open Graph — заголовок, описание, тип, адрес, название сайта, локали; twitter:card — summary.
 // Н105 — решение владельца 02.12.2026: title с ключевыми словами (locales → meta.*.title), поверх формата Р28.
 // Н107 — решение владельца 02.12.2026: Open Graph-дополнения и JSON-LD (главная — Organization + WebSite, кейс — CreativeWork).
+// Н112 — решение владельца 08.12.2026 («делай», Яндекс Вебмастер): BreadcrumbList на внутренних страницах без видимых крошек в макете.
 // <html lang> ставится глобально в app.vue.
 
 export interface PageSeoOptions {
@@ -26,6 +28,11 @@ export interface PageSeoOptions {
   noindex?: boolean
   /** JSON-LD: на главной — Organization и WebSite, в кейсе — CreativeWork; на остальных страницах не выводится. */
   schema?: 'home' | 'case'
+  /**
+   * Цепочка BreadcrumbList (Н112): Главная → [Проекты →] текущая страница. Только JSON-LD, на экране крошек нет.
+   * name — название текущей страницы в локали; projects — вставить пункт «Проекты» (якорь #projects на главной, у кейса).
+   */
+  breadcrumbs?: { name: string; projects?: boolean }
 }
 
 const OG_LOCALES = { ru: 'ru_RU', en: 'en_US' } as const
@@ -85,6 +92,21 @@ export function usePageSeo(options: PageSeoOptions) {
     robots: options.noindex ? 'noindex' : undefined,
   })
 
+  const scripts: { type: string; innerHTML: string }[] = []
+
+  if (options.breadcrumbs) {
+    // TODO(question): new Н112 — «Главная» подписана logo.label (отдельного ключа нет), «Проекты» — nav.projects
+    const homeUrl = absolute(localePath('/'))
+    const items = [{ name: t('logo.label'), url: homeUrl }]
+    if (options.breadcrumbs.projects)
+      items.push({ name: t('nav.projects'), url: `${homeUrl}#projects` })
+    items.push({ name: options.breadcrumbs.name, url: canonical.value })
+    scripts.push({
+      type: 'application/ld+json',
+      innerHTML: serializeJsonLd(buildBreadcrumbStructuredData(items)),
+    })
+  }
+
   if (options.schema) {
     const lang = current
     let data: object
@@ -118,6 +140,8 @@ export function usePageSeo(options: PageSeoOptions) {
         lang,
       })
     }
-    useHead({ script: [{ type: 'application/ld+json', innerHTML: serializeJsonLd(data) }] })
+    scripts.unshift({ type: 'application/ld+json', innerHTML: serializeJsonLd(data) })
   }
+
+  if (scripts.length) useHead({ script: scripts })
 }

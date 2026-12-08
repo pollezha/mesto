@@ -12,6 +12,7 @@ usePageSeo({
   title: t('meta.services.title'),
   description: t('meta.services.description'),
   alternates: true,
+  breadcrumbs: { name: t('nav.services') },
 })
 
 // Порядок карточек — DOM-порядок 1920–768; на 380 в Маркетинге и Интерфейсах обратный (CSS order, без дублей в DOM).
