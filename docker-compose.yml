@@ -96,7 +96,7 @@ services:
 
   certbot:
     # Н75: точная версия (обновляет Dependabot).
-    image: certbot/certbot:v5.10.0
+    image: certbot/certbot:v5.12.1
     restart: unless-stopped
     logging: *logging
     networks: [mesto_net]
