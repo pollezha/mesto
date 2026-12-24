@@ -34,7 +34,7 @@ CMD ["node", ".output/server/index.mjs"]
 
 # ---- nginx: пререндеренные страницы и статика из .output/public, POST /api/lead → app (Н76), gzip + brotli ----
 # В стоковом nginx:alpine brotli нет, поэтому nginx и модуль ngx_brotli ставятся из одного репозитория Alpine.
-FROM alpine:3.22.8@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS nginx
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS nginx
 RUN apk add --no-cache nginx nginx-mod-http-brotli openssl
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY docker/ssl-params.conf docker/security-headers.conf /etc/nginx/
